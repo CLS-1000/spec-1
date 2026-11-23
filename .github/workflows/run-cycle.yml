@@ -75,6 +75,22 @@ jobs:
           python -m spec1_core.app.cycle --store spec1_intelligence.jsonl --env production --timeout 15 --triage-only \
             2>&1 | tee "$LOG"
 
+      - name: Backfill JSONL records missing from SQLite
+        env:
+          PYTHONPATH: src
+        run: |
+          # The JSONL predates spec1.db (first migration 2026-10-09), so older
+          # records never reached SQLite. Insert-only: rows already in the
+          # table are left exactly as the cycle wrote them. Idempotent; once the
+          # gap is closed each run just reports skipped=N. Parity is reported
+          # but never fails the run.
+          python -m spec1_core.tools.backfill_jsonl_to_db \
+            --jsonl spec1_intelligence.jsonl --table intelligence_records \
+            --pk record_id --db spec1.db --missing-only 2>&1 | tee -a "$CYCLE_LOG"
+          python -m spec1_core.tools.backfill_jsonl_to_db \
+            --jsonl spec1_intelligence.jsonl --table intelligence_records \
+            --db spec1.db --verify 2>&1 | tee -a "$CYCLE_LOG" || true
+
       - name: Commit outputs to data branch
         run: |
           for p in spec1_intelligence.jsonl spec1.db data briefs logs; do
