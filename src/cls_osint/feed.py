@@ -20,12 +20,13 @@ import ssl
 import time
 import urllib.request
 from datetime import datetime, timezone
-from typing import Iterator
+from typing import Iterator, Optional
 
 import feedparser
 import requests
 
 from cls_osint.schemas import OSINTRecord
+from spec1_labels import SIGNAL_DATE_MISSING_KEY
 from cls_osint.sources import OsintSource, get_credibility
 
 TIMEOUT = 15
@@ -49,7 +50,8 @@ def _make_record_id(url: str, title: str) -> str:
     return "osint_" + hashlib.sha256(raw.encode()).hexdigest()[:12]
 
 
-def _parse_date(entry: feedparser.FeedParserDict) -> datetime:
+def _entry_date(entry: feedparser.FeedParserDict) -> Optional[datetime]:
+    """The entry's published/updated date, or None if it carries no usable date."""
     for attr in ("published_parsed", "updated_parsed"):
         val = getattr(entry, attr, None)
         if val:
@@ -57,7 +59,21 @@ def _parse_date(entry: feedparser.FeedParserDict) -> datetime:
                 return datetime(*val[:6], tzinfo=timezone.utc)
             except Exception:
                 pass
-    return datetime.now(timezone.utc)
+    return None
+
+
+def _parse_date(entry: feedparser.FeedParserDict) -> datetime:
+    """The entry date, falling back to now. Callers that store records should use
+    :func:`_entry_date` and set ``date_missing`` instead."""
+    return _entry_date(entry) or datetime.now(timezone.utc)
+
+
+def _date_and_flag(entry: feedparser.FeedParserDict) -> tuple[datetime, dict]:
+    """(date, extra metadata): fetch time plus ``date_missing=True`` when undated."""
+    dated = _entry_date(entry)
+    if dated is None:
+        return datetime.now(timezone.utc), {SIGNAL_DATE_MISSING_KEY: True}
+    return dated, {}
 
 
 def _get_text(entry: feedparser.FeedParserDict) -> str:
@@ -126,7 +142,7 @@ def fetch_feed(
             continue
 
         text = _get_text(entry)
-        published_at = _parse_date(entry)
+        published_at, date_flag = _date_and_flag(entry)
         record_id = _make_record_id(link, title)
 
         yield OSINTRecord(
@@ -140,6 +156,7 @@ def fetch_feed(
                 "feed_url": source.url,
                 "tags": source.tags,
                 "credibility": get_credibility(source.name),
+                **date_flag,
             },
         )
 
@@ -226,7 +243,7 @@ def _parse_records_from_bytes(source: OsintSource, raw: bytes) -> list[OSINTReco
         if not title or not link:
             continue
         text = _get_text(entry)
-        published_at = _parse_date(entry)
+        published_at, date_flag = _date_and_flag(entry)
         record_id = _make_record_id(link, title)
         records.append(
             OSINTRecord(
@@ -240,6 +257,7 @@ def _parse_records_from_bytes(source: OsintSource, raw: bytes) -> list[OSINTReco
                     "feed_url": source.url,
                     "tags": source.tags,
                     "credibility": get_credibility(source.name),
+                    **date_flag,
                 },
             )
         )

@@ -31,6 +31,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 from urllib.parse import urlparse
 
+from spec1_labels import SIGNAL_DATE_MISSING_KEY
 from spec1_core.core import ids, logging_utils
 from spec1_core.schemas.models import ParsedSignal, Signal
 from spec1_core.signal.gates import score_credibility
@@ -148,7 +149,10 @@ def collect_for_topic(
     for sig in signals:
         sources.add(sig.source)
 
-        if not _within_horizon(sig.published_at, profile.time_horizon_days, now=now):
+        # An undated item (published_at is only fetch time) is never inside the horizon.
+        if (sig.metadata or {}).get(SIGNAL_DATE_MISSING_KEY) or not _within_horizon(
+            sig.published_at, profile.time_horizon_days, now=now
+        ):
             outside_horizon += 1
             continue
 

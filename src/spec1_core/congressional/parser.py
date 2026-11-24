@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from spec1_core.schemas.models import Signal
+from spec1_labels import SIGNAL_DATE_MISSING_KEY
 
 SEVEN_DAYS_S = 7 * 86_400
 
@@ -94,7 +95,11 @@ def parse_trade(
         if not politician or not ticker:
             return None
 
-        trade_date = _parse_date(date_str) or datetime.now(timezone.utc)
+        parsed_date = _parse_date(date_str)
+        date_missing = parsed_date is None
+        # Undated: keep fetch time as a placeholder, flag it, and give it no
+        # velocity so the scorer treats it as stale, not fresh.
+        trade_date = parsed_date or datetime.now(timezone.utc)
 
         return Signal(
             signal_id=_signal_id(politician, ticker, date_str),
@@ -107,7 +112,7 @@ def parse_trade(
             ),
             author=politician,
             published_at=trade_date,
-            velocity=_velocity(trade_date),
+            velocity=0.0 if date_missing else _velocity(trade_date),
             engagement=_engagement(amount),
             run_id=run_id,
             environment=environment,
@@ -119,6 +124,7 @@ def parse_trade(
                 "committee": committee,
                 "source": source,
                 "trade_date": date_str,
+                **({SIGNAL_DATE_MISSING_KEY: True} if date_missing else {}),
             },
         )
     except Exception:

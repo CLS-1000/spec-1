@@ -81,10 +81,12 @@ def _score_velocity(signal: Signal) -> float:
     Failure-first: an undated or unparseable published_at scores 0.0, below
     VELOCITY_THRESHOLD, so the item is blocked rather than treated as fresh.
     """
-    if signal.velocity > 0:
-        return signal.velocity
+    # The flag wins over any velocity a producer set: an undated item's
+    # published_at is only fetch time, so it is never fresh.
     if (signal.metadata or {}).get(SIGNAL_DATE_MISSING_KEY):
         return 0.0
+    if signal.velocity > 0:
+        return signal.velocity
     # Derive from age: fresh signals (< 24h) score higher
     try:
         if isinstance(signal.published_at, datetime):

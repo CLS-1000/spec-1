@@ -285,7 +285,7 @@ RSS / FARA / Congress / Narrative / Judicial / State-Leg / PDX-911
   ├── /api/v1/signals, /intel, /leads, /brief                                 to SPEC1_WEBHOOK_URLS
   ├── /api/v1/psyop, /fara, /verdicts, /calibration, /cycle
   ├── /api/v1/publication, /workspace, /leg_jud, /adapters, /runs, /congress_brief
-  ├── /api/v1/nodes (Portland Political Web tooltips)
+  ├── /api/v1/nodes (conditional: SPEC1_POLITICAL_WEB=true)
   ├── /api/v1/ingest (conditional: SPEC1_POLITICAL_WEB=true)
   └── / (Triage Desk: runs index + inspector), /console/ (original console),
       /verdicts/ (HTML UI), /spec1_political_web.html

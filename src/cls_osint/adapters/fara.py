@@ -22,6 +22,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from cls_osint.schemas import FaraRecord
+from spec1_labels import SIGNAL_DATE_MISSING_KEY
 
 logger = logging.getLogger("spec1.osint.fara")
 
@@ -38,15 +39,29 @@ _HEADERS = {
 FARA_API_URL = "https://efile.fara.gov/api/v1/FilingFeed/json"
 
 
-def _parse_date(date_str: str) -> datetime:
-    """Parse various date formats returned by FARA sources."""
-    date_str = date_str.strip()
+def _parse_date_or_none(date_str: str) -> Optional[datetime]:
+    """Parse various date formats returned by FARA sources; None if unparseable."""
+    date_str = (date_str or "").strip()
     for fmt in ("%m/%d/%Y", "%Y-%m-%d", "%B %d, %Y", "%b %d, %Y"):
         try:
             return datetime.strptime(date_str, fmt).replace(tzinfo=timezone.utc)
         except ValueError:
             continue
-    return datetime.now(timezone.utc)
+    return None
+
+
+def _parse_date(date_str: str) -> datetime:
+    """Parse a FARA date, falling back to now. Record builders use
+    :func:`_filed_at_and_flag` so an undated filing is flagged ``date_missing``."""
+    return _parse_date_or_none(date_str) or datetime.now(timezone.utc)
+
+
+def _filed_at_and_flag(date_str: str) -> tuple[datetime, dict]:
+    """(filed_at, extra metadata): fetch time plus ``date_missing=True`` when undated."""
+    dated = _parse_date_or_none(date_str)
+    if dated is None:
+        return datetime.now(timezone.utc), {SIGNAL_DATE_MISSING_KEY: True}
+    return dated, {}
 
 
 def _make_record_id(registrant: str, foreign_principal: str, filed_at: str) -> str:
@@ -112,7 +127,7 @@ def fetch_recent_filings_html(
         if not registrant or not foreign_principal:
             continue
 
-        filed_at = _parse_date(date_text)
+        filed_at, date_flag = _filed_at_and_flag(date_text)
         record_id = _make_record_id(registrant, foreign_principal, date_text)
         activities = _parse_activities_from_html(cells[4].get_text(strip=True))
 
@@ -127,7 +142,7 @@ def fetch_recent_filings_html(
                 doc_url=doc_url or RECENT_FILINGS_URL,
                 registration_number="",
                 status="ACTIVE",
-                metadata={"scraped_from": url},
+                metadata={"scraped_from": url, **date_flag},
             )
         )
 
@@ -160,7 +175,7 @@ def fetch_fara_api(
         if not registrant:
             continue
 
-        filed_at = _parse_date(date_str) if date_str else datetime.now(timezone.utc)
+        filed_at, date_flag = _filed_at_and_flag(date_str)
         record_id = _make_record_id(registrant, foreign_principal, date_str)
         activity_text = item.get("ActivityDescription", item.get("Exhibit", ""))
         activities = _parse_activities_from_html(activity_text) if activity_text else ["Unspecified"]
@@ -176,7 +191,7 @@ def fetch_fara_api(
                 doc_url=doc_url,
                 registration_number=reg_num,
                 status="ACTIVE",
-                metadata={"api_item": item},
+                metadata={"api_item": item, **date_flag},
             )
         )
 

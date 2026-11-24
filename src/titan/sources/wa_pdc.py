@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from titan.models import Affiliation, ConfidenceTier, EdgeType, Jurisdiction, Provenance, _make_id
+from spec1_labels import SIGNAL_DATE_MISSING_KEY
 from titan.sources.base import AdapterResult, BaseAdapter
 
 logger = logging.getLogger(__name__)
@@ -37,10 +38,13 @@ def _parse_contribution(raw: dict[str, Any], fetched_at: datetime) -> Optional[A
         amount = float(amount_str) if amount_str else 0.0
 
         date_str = raw.get("receipt_date", raw.get("election_year", ""))
+        date_missing = False
         try:
             txn_date = datetime.strptime(date_str[:10], "%Y-%m-%d").date()
         except ValueError:
+            # Placeholder only; the edge is flagged date_missing below.
             txn_date = fetched_at.date()
+            date_missing = True
 
         if not recipient or not contributor:
             return None
@@ -62,6 +66,7 @@ def _parse_contribution(raw: dict[str, Any], fetched_at: datetime) -> Optional[A
                 source_name="WA-PDC",
                 fetched_at=fetched_at,
             ),
+            metadata={SIGNAL_DATE_MISSING_KEY: True} if date_missing else {},
         )
     except Exception as exc:
         logger.debug("WA PDC parse error: %s", exc)
