@@ -47,12 +47,23 @@ def _run_llm_pipeline(record: dict, store: JsonlStore, run_id: str) -> None:
     sid = record.get("signal_id", "")
     try:
         from datetime import datetime, timezone
+        from spec1_labels import SIGNAL_DATE_MISSING_KEY
         published_raw = record.get("published_at", "")
-        try:
-            from dateutil import parser as dp
-            pub_dt = dp.parse(published_raw) if published_raw else datetime.now(timezone.utc)
-        except Exception:
+        metadata = dict(record.get("metadata") or {})
+        velocity = record.get("velocity", 0.5)
+        pub_dt = None
+        if published_raw:
+            try:
+                from dateutil import parser as dp
+                pub_dt = dp.parse(published_raw)
+            except Exception:
+                pub_dt = None
+        if pub_dt is None:
+            # Undated: fetch time is a placeholder only. Flag it and give it no
+            # velocity so the velocity gate treats it as stale, not fresh.
             pub_dt = datetime.now(timezone.utc)
+            metadata[SIGNAL_DATE_MISSING_KEY] = True
+            velocity = 0.0
 
         signal = Signal(
             signal_id=sid,
@@ -62,11 +73,11 @@ def _run_llm_pipeline(record: dict, store: JsonlStore, run_id: str) -> None:
             url=record.get("url", ""),
             author=record.get("author", ""),
             published_at=pub_dt,
-            velocity=record.get("velocity", 0.5),
+            velocity=velocity,
             engagement=record.get("engagement", 0.0),
             run_id=run_id,
             environment="production",
-            metadata=record.get("metadata", {}),
+            metadata=metadata,
         )
 
         parsed = parse_signal(signal)

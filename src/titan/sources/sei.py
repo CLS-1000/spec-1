@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any, Optional, Union
 
 from titan.models import Affiliation, ConfidenceTier, EdgeType, Jurisdiction, Provenance, _make_id
+from spec1_labels import SIGNAL_DATE_MISSING_KEY
 from titan.sources.base import AdapterResult, BaseAdapter
 
 logger = logging.getLogger(__name__)
@@ -41,7 +42,12 @@ def _parse_interest(raw: dict[str, Any], fetched_at: datetime) -> list[Affiliati
     try:
         official_name = raw.get("official_name", raw.get("filer_name", "")).strip()
         role = raw.get("role", raw.get("position", "official")).strip()
-        year = raw.get("year", fetched_at.year)
+        year = raw.get("year")
+        date_missing = year in (None, "")
+        if date_missing:
+            # Placeholder only; each edge is flagged date_missing below.
+            year = fetched_at.year
+        edge_meta = {SIGNAL_DATE_MISSING_KEY: True} if date_missing else {}
         source_url = raw.get("source_url", _SOURCE_URI)
 
         if not official_name:
@@ -71,6 +77,7 @@ def _parse_interest(raw: dict[str, Any], fetched_at: datetime) -> list[Affiliati
                     amount=amount if amount else None,
                     description=f"SEI business interest: {entity_name}",
                     provenance=prov,
+                    metadata=dict(edge_meta),
                 )
             )
 
@@ -91,6 +98,7 @@ def _parse_interest(raw: dict[str, Any], fetched_at: datetime) -> list[Affiliati
                     amount=amount if amount else None,
                     description=f"SEI gift from {donor_name}",
                     provenance=prov,
+                    metadata=dict(edge_meta),
                 )
             )
 

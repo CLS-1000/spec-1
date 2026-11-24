@@ -26,6 +26,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from spec1_core.schemas.models import Opportunity, Signal
+from spec1_labels import SIGNAL_DATE_MISSING_KEY
 
 # ─── Gate thresholds ──────────────────────────────────────────────────────────
 
@@ -73,6 +74,9 @@ def _credibility(source: str) -> float:
 
 
 def _age_days(signal: Signal) -> float:
+    """Age in days; infinite for an undated trade, so it is never recent."""
+    if (signal.metadata or {}).get(SIGNAL_DATE_MISSING_KEY):
+        return float("inf")
     dt = signal.published_at
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)

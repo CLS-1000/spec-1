@@ -31,6 +31,7 @@ from typing import Optional, Union
 import requests
 
 from titan.models import Affiliation, ConfidenceTier, EdgeType, Provenance
+from spec1_labels import SIGNAL_DATE_MISSING_KEY
 from titan.sources.base import AdapterResult, BaseAdapter
 
 logger = logging.getLogger(__name__)
@@ -55,10 +56,13 @@ def _parse_row(row: dict, fetched_at: datetime) -> Optional[Affiliation]:
         amount_str = row.get("amount", "0").replace("$", "").replace(",", "").strip()
         amount = float(amount_str) if amount_str else 0.0
         txn_date_str = row.get("transaction_date", "")
+        date_missing = False
         try:
             txn_date = datetime.strptime(txn_date_str, "%m/%d/%Y").date()
         except ValueError:
+            # Placeholder only; the edge is flagged date_missing below.
             txn_date = fetched_at.date()
+            date_missing = True
 
         filer_name = row.get("filer_name", "").strip()
         contributor_name = row.get("contributor_name", "").strip()
@@ -84,6 +88,7 @@ def _parse_row(row: dict, fetched_at: datetime) -> Optional[Affiliation]:
                 source_name="ORESTAR",
                 fetched_at=fetched_at,
             ),
+            metadata={SIGNAL_DATE_MISSING_KEY: True} if date_missing else {},
         )
     except Exception as exc:
         logger.debug("ORESTAR row parse error: %s — row: %s", exc, row)
