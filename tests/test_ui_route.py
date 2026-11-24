@@ -87,23 +87,13 @@ def test_nodes_router_404_when_disabled(client):
 
 # ─── With SPEC1_POLITICAL_WEB_ENABLED=true ────────────────────────────────────
 
-def test_portland_web_returns_html_when_enabled(client_with_political_web):
+def test_portland_web_retired_even_when_enabled(client_with_political_web):
+    """The hand-coded viewer is archived; the flag no longer serves it."""
     r = client_with_political_web.get("/portland-web")
-    assert r.status_code == 200
-    assert "text/html" in r.headers["content-type"]
+    assert r.status_code == 404
 
 
-def test_portland_web_contains_title_when_enabled(client_with_political_web):
-    r = client_with_political_web.get("/portland-web")
-    assert "Portland Political Web" in r.text
-
-
-def test_portland_web_contains_d3_script_when_enabled(client_with_political_web):
-    r = client_with_political_web.get("/portland-web")
-    assert "d3" in r.text
-
-
-def test_portland_web_enabled_via_legacy_env_alias():
+def test_portland_web_retired_via_legacy_env_alias():
     with patch.dict("os.environ", {"SPEC1_POLITICAL_WEB_ENABLED": "true", "SPEC1_POLITICAL_WEB": ""}, clear=False), \
          patch("spec1_api.scheduler.start_scheduler"), \
          patch("spec1_api.scheduler.stop_scheduler"):
@@ -111,7 +101,18 @@ def test_portland_web_enabled_via_legacy_env_alias():
         importlib.reload(main_mod)
         with TestClient(main_mod.app) as c:
             r = c.get("/portland-web")
-    assert r.status_code == 200
+    assert r.status_code == 404
+
+
+def test_portland_web_page_not_packaged():
+    """The archived page must not sit in any served static directory."""
+    import spec1_api.main as main_mod
+    assert not (main_mod._STATIC_DIR / "portland_political_web.html").exists()
+
+
+def test_console_has_no_portland_web_link(client):
+    r = client.get("/console/")
+    assert "/portland-web" not in r.text
 
 
 # ─── Political intel viewer (always available) ────────────────────────────────

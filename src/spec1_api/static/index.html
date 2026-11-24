@@ -449,9 +449,6 @@
 
       <div class="nav-divider"></div>
       <div class="nav-section">Political</div>
-      <a class="nav-item" id="nav-portland-web" href="/portland-web" target="_blank" rel="noopener noreferrer">
-        <span class="nav-glyph">⊛</span> Portland Web ↗
-      </a>
       <a class="nav-item" href="/spec1_political_web.html" target="_blank" rel="noopener noreferrer">
         <span class="nav-glyph">◉</span> Intel Viewer ↗
       </a>
@@ -875,14 +872,6 @@ python -m spec1_core.app.cycle</pre>
             <div class="cmd-body">
               <pre>cd ~/spec-1 &amp;&amp; PYTHONPATH=src pytest tests/ -v --tb=short</pre>
               <button class="copy-btn" onclick="copyText(this, 'cd ~/spec-1 && PYTHONPATH=src pytest tests/ -v --tb=short')">Copy</button>
-            </div>
-          </div>
-
-          <div class="cmd-block">
-            <div class="cmd-label">Open Portland Political Web</div>
-            <div class="cmd-body">
-              <pre>http://localhost:8000/portland-web</pre>
-              <button class="copy-btn" onclick="copyText(this, 'http://localhost:8000/portland-web')">Copy</button>
             </div>
           </div>
 
@@ -2243,14 +2232,6 @@ function fallbackCopy(text) {
       if (card && !e.target.closest('.case-detail')) card.classList.toggle('expanded');
     });
   }
-
-  // Hide Portland Web nav link if the feature is not enabled on this server
-  fetch('/portland-web', { method: 'HEAD' }).then(r => {
-    if (r.status === 404) {
-      const link = document.getElementById('nav-portland-web');
-      if (link) link.style.display = 'none';
-    }
-  }).catch(() => {});
 })();
 </script>
 </body>

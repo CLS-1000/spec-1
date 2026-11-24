@@ -126,7 +126,7 @@ sudo journalctl -u spec1 -f
 | `SPEC1_FEED_TIMEOUT` | `15` | RSS feed request timeout (seconds) |
 | `SPEC1_RUN_ON_START` | `false` | Run one cycle immediately on API startup |
 | `SPEC1_CORS_ORIGINS` | _(empty)_ | Comma-separated allowed origins (production) |
-| `SPEC1_POLITICAL_WEB` | _(unset)_ | Enable Portland Political Web routes/UI when `true` |
+| `SPEC1_POLITICAL_WEB` | _(unset)_ | Mount the political-web node and ingest APIs (`/api/v1/nodes`, `/api/v1/ingest`) when `true`. The `/portland-web` viewer was retired |
 
 ---
 
