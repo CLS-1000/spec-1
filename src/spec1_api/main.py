@@ -89,7 +89,7 @@ def _build_cors_origins() -> list[str]:
 
 
 def _political_web_enabled() -> bool:
-    """Whether to mount the Portland Political Web routes + viewer.
+    """Whether to mount the political-web node and ingest APIs.
 
     Off by default — opt in with SPEC1_POLITICAL_WEB=true.
     Legacy alias SPEC1_POLITICAL_WEB_ENABLED=true is also accepted.
@@ -225,16 +225,11 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=404, detail="Verdicts UI not found")
         return FileResponse(path, media_type="text/html")
 
+    # The Portland Political Web viewer (/portland-web) was retired on 2026-11-23:
+    # it was hand-coded and uncited. The page is archived, unserved, under
+    # _ARCHIVE/political-web/. The flag still gates the node and ingest APIs.
     if _political_web_enabled():
         from spec1_api.routers import ingest, nodes
-
-        @app.get("/portland-web", include_in_schema=False)
-        async def portland_web() -> FileResponse:
-            """Serve the Portland Political Web force-graph visualization."""
-            path = _STATIC_DIR / "portland_political_web.html"
-            if not path.is_file():
-                raise HTTPException(status_code=404, detail="Portland Political Web not found")
-            return FileResponse(path, media_type="text/html")
 
         app.include_router(nodes.router, prefix="/api/v1")
         app.include_router(ingest.router, prefix="/api/v1")

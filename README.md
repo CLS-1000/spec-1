@@ -206,7 +206,7 @@ ollama pull qwen2.5:3b          # the local model; ollama serve must be running
 | `make calibration` | Calibration report from filed verdicts |
 | `make test` | The test suite |
 
-**HTTP API.** Records, leads, briefs, psyop scores, FARA, verdicts, calibration, publications, workspace cases, the legislative desk and run history are served under `/api/v1/`; `/health` and `/metrics` (Prometheus) sit at the root. Browser views: the Triage Desk (a run index and record inspector) at `/`, the original console at `/console/`, the verdict form at `/verdicts/`, and with `SPEC1_POLITICAL_WEB=true` the Portland political web at `/portland-web`. Authentication is off until `SPEC1_API_KEY` is set. A completed cycle can POST `cycle.completed` to webhooks, HMAC-signed if you set a secret.
+**HTTP API.** Records, leads, briefs, psyop scores, FARA, verdicts, calibration, publications, workspace cases, the legislative desk and run history are served under `/api/v1/`; `/health` and `/metrics` (Prometheus) sit at the root. Browser views: the Triage Desk (a run index and record inspector) at `/`, the original console at `/console/`, and the verdict form at `/verdicts/`. Authentication is off until `SPEC1_API_KEY` is set. A completed cycle can POST `cycle.completed` to webhooks, HMAC-signed if you set a secret.
 
 **MCP.** `mcp_server.py` exposes 17 tools to Claude: running a cycle, scoring a single signal against the gates, reading signals, intel, leads, briefs, psyop scores, FARA, stats, verdicts and calibration, filing a verdict, and generating briefs, leads, psyop analyses and research dossiers.
 
