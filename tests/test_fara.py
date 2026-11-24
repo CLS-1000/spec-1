@@ -18,6 +18,7 @@ from cls_osint.adapters.fara import (
     _parse_activities_from_html,
     fetch_fara_api,
     collect,
+    collect_with_error,
 )
 from cls_osint.schemas import FaraRecord
 
@@ -218,3 +219,24 @@ class TestCollect:
             records = collect()
 
         assert records == []
+
+
+class TestCollectWithError:
+    def test_both_failures_returned_and_logged(self, caplog):
+        with patch("cls_osint.adapters.fara.fetch_fara_api", side_effect=RuntimeError("api down")), \
+             patch("cls_osint.adapters.fara.fetch_recent_filings_html", side_effect=ValueError("bad html")):
+            with caplog.at_level("WARNING", logger="spec1.osint.fara"):
+                records, error = collect_with_error()
+        assert records == []
+        assert error == "api: RuntimeError: api down; html: ValueError: bad html"
+        assert "api down" in caplog.text
+        assert "bad html" in caplog.text
+
+    def test_api_failure_then_html_success_has_no_error(self, caplog):
+        with patch("cls_osint.adapters.fara.fetch_fara_api", side_effect=RuntimeError("api down")), \
+             patch("cls_osint.adapters.fara.fetch_recent_filings_html", return_value=[]):
+            with caplog.at_level("WARNING", logger="spec1.osint.fara"):
+                records, error = collect_with_error()
+        assert records == []
+        assert error is None
+        assert "falling back to HTML" in caplog.text

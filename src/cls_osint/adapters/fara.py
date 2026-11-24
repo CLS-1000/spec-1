@@ -14,13 +14,16 @@ Returns FaraRecord instances.
 from __future__ import annotations
 
 import hashlib
+import logging
 from datetime import datetime, timezone
-from typing import Iterator
+from typing import Iterator, Optional
 
 import requests
 from bs4 import BeautifulSoup
 
 from cls_osint.schemas import FaraRecord
+
+logger = logging.getLogger("spec1.osint.fara")
 
 FARA_BASE_URL = "https://www.fara.gov"
 RECENT_FILINGS_URL = f"{FARA_BASE_URL}/recent-filings.html"
@@ -180,25 +183,46 @@ def fetch_fara_api(
     return records
 
 
+def collect_with_error(
+    timeout: int = TIMEOUT,
+    use_api: bool = True,
+) -> tuple[list[FaraRecord], Optional[str]]:
+    """Collect FARA records and report any failure.
+
+    Tries API first; falls back to HTML scrape. Returns ``(records, error)``.
+    ``error`` is None when a source succeeded, otherwise a "; "-joined list of
+    "source: ExceptionType: message" strings. Each failure is logged at WARNING.
+    """
+    errors: list[str] = []
+    if use_api:
+        try:
+            records = fetch_fara_api(timeout=timeout)
+            if records:
+                return records, None
+        except Exception as exc:
+            msg = f"api: {type(exc).__name__}: {exc}"
+            logger.warning("fara: %s — falling back to HTML", msg)
+            errors.append(msg)
+    try:
+        return fetch_recent_filings_html(timeout=timeout), None
+    except Exception as exc:
+        msg = f"html: {type(exc).__name__}: {exc}"
+        logger.warning("fara: %s", msg)
+        errors.append(msg)
+        return [], "; ".join(errors)
+
+
 def collect(
     timeout: int = TIMEOUT,
     use_api: bool = True,
 ) -> list[FaraRecord]:
     """Main entry point — collect FARA records.
 
-    Tries API first; falls back to HTML scrape.
+    Tries API first; falls back to HTML scrape. Returns [] if both fail
+    (failures are logged; use :func:`collect_with_error` to get them).
     """
-    if use_api:
-        try:
-            records = fetch_fara_api(timeout=timeout)
-            if records:
-                return records
-        except Exception:
-            pass
-    try:
-        return fetch_recent_filings_html(timeout=timeout)
-    except Exception:
-        return []
+    records, _error = collect_with_error(timeout=timeout, use_api=use_api)
+    return records
 
 
 def iter_records(timeout: int = TIMEOUT) -> Iterator[FaraRecord]:

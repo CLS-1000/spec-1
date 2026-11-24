@@ -159,8 +159,7 @@ spec-1/
 │   │   ├── dependencies.py      # DI for stores, db, engine
 │   │   ├── schemas/             # Pydantic request/response models (incl. node_signal.py)
 │   │   ├── db/                  # DB helpers (signals.py)
-│   │   ├── static/              # verdicts.html, spec1_political_web.html,
-│   │   │                        # portland_political_web.html
+│   │   ├── static/              # verdicts.html, spec1_political_web.html
 │   │   └── routers/
 │   │       ├── health.py        # GET /health
 │   │       ├── metrics.py       # GET /metrics (Prometheus text), GET /metrics/json
@@ -289,7 +288,7 @@ RSS / FARA / Congress / Narrative / Judicial / State-Leg / PDX-911
   ├── /api/v1/nodes (Portland Political Web tooltips)
   ├── /api/v1/ingest (conditional: SPEC1_POLITICAL_WEB=true)
   └── / (Triage Desk: runs index + inspector), /console/ (original console),
-      /verdicts/ (HTML UI), /portland-web (HTML UI), /spec1_political_web.html
+      /verdicts/ (HTML UI), /spec1_political_web.html
          │
   mcp_server.py (Claude MCP)
 ```
@@ -544,7 +543,7 @@ SPEC1_FEED_TIMEOUT=15
 SPEC1_RESEARCH_TOPICS_PATH=research/topics
 SPEC1_RESEARCH_DOSSIER_PATH=research/dossiers
 
-# Portland Political Web (enables /portland-web UI + /api/v1/nodes + /api/v1/ingest)
+# Portland Political Web (enables /api/v1/nodes + /api/v1/ingest)
 # SPEC1_POLITICAL_WEB=true
 ```
 

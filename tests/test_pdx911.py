@@ -19,6 +19,7 @@ from cls_osint.adapters.pdx911 import (
     _parse_coords,
     _parse_timestamp,
     collect,
+    collect_with_error,
     fetch_incidents,
     iter_records,
 )
@@ -78,7 +79,8 @@ class TestParseTimestamp:
         assert result.year == 2024
         assert result.month == 6
         assert result.day == 20
-        assert result.hour == 10
+        # 10:30 AM Pacific Daylight Time (UTC-7) == 17:30 UTC
+        assert result.hour == 17
         assert result.minute == 30
 
     def test_returned_datetime_is_utc_aware(self):
@@ -91,8 +93,23 @@ class TestParseTimestamp:
         desc = "Friday, March 15, 2024 03:45 PM [Portland Police #PP24005000]"
         result = _parse_timestamp(desc)
         assert result is not None
-        assert result.hour == 15
+        # 03:45 PM PDT (UTC-7) == 22:45 UTC
+        assert result.hour == 22
         assert result.minute == 45
+
+    def test_standard_time_offset_is_eight_hours(self):
+        # January is Pacific Standard Time (UTC-8): 08:00 AM PST == 16:00 UTC
+        desc = "Monday, January 01, 2024 08:00 AM [Portland Police #PP24000001]"
+        result = _parse_timestamp(desc)
+        assert result is not None
+        assert (result.day, result.hour, result.minute) == (1, 16, 0)
+
+    def test_late_evening_rolls_to_next_utc_day(self):
+        # 11:30 PM PST on Jan 1 == 07:30 UTC on Jan 2
+        desc = "Monday, January 01, 2024 11:30 PM [Portland Police #PP24000002]"
+        result = _parse_timestamp(desc)
+        assert result is not None
+        assert (result.day, result.hour) == (2, 7)
 
     def test_no_timestamp_returns_none(self):
         desc = "No timestamp in this description"
@@ -120,6 +137,18 @@ class TestParseAgencyCase:
         agency, case_id = _parse_agency_case(desc)
         assert agency == "Gresham Police"
         assert case_id == "GR24000099"
+
+    def test_sheriff_agency(self):
+        desc = "Monday, June 17, 2024 09:00 AM [Multnomah County Sheriff #SO24000123]"
+        agency, case_id = _parse_agency_case(desc)
+        assert agency == "Multnomah County Sheriff"
+        assert case_id == "SO24000123"
+
+    def test_fire_agency(self):
+        desc = "Monday, June 17, 2024 09:00 AM [Portland Fire #RP24000456]"
+        agency, case_id = _parse_agency_case(desc)
+        assert agency == "Portland Fire"
+        assert case_id == "RP24000456"
 
     def test_no_match_returns_unknown_and_none(self):
         desc = "No agency info here"
@@ -308,6 +337,35 @@ class TestCollect:
             records = collect()
 
         assert records == []
+
+
+class TestCollectWithError:
+    def test_success_returns_no_error(self):
+        kml = _make_kml([_make_placemark()])
+        with patch("requests.get", return_value=_mock_response(kml)):
+            records, error = collect_with_error()
+        assert len(records) == 1
+        assert error is None
+
+    def test_network_error_is_returned_and_logged(self, caplog):
+        with patch("requests.get", side_effect=ConnectionError("network down")):
+            with caplog.at_level("WARNING", logger="spec1.osint.pdx911"):
+                records, error = collect_with_error()
+        assert records == []
+        assert error == "ConnectionError: network down"
+        assert "network down" in caplog.text
+
+    def test_collect_logs_failure(self, caplog):
+        with patch("requests.get", side_effect=ConnectionError("network down")):
+            with caplog.at_level("WARNING", logger="spec1.osint.pdx911"):
+                assert collect() == []
+        assert "pdx911: fetch failed" in caplog.text
+
+    def test_malformed_xml_is_logged(self, caplog):
+        with patch("requests.get", return_value=_mock_response(b"<not valid xml <<<")):
+            with caplog.at_level("WARNING", logger="spec1.osint.pdx911"):
+                assert fetch_incidents() == []
+        assert "could not parse KML" in caplog.text
 
 
 # ── iter_records ───────────────────────────────────────────────────────────────
