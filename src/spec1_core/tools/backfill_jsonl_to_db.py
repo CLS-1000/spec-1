@@ -70,8 +70,13 @@ def backfill(
     table: str,
     pk_field: str = "record_id",
     batch_size: int = 500,
+    missing_only: bool = False,
 ) -> dict:
     """Insert all records from *jsonl_path* into *table* in *db_path*.
+
+    With *missing_only*, records whose primary key is already in the table are
+    skipped instead of updated, so rows the cycle wrote (with fields the JSONL
+    may not carry) are never touched.
 
     Returns a summary dict with ``inserted``, ``skipped``, and ``errors``.
     """
@@ -84,8 +89,15 @@ def backfill(
     repo = Repository(db, table, pk_field)
 
     inserted = 0
+    skipped = 0
     errors = 0
     batch: list[dict] = []
+    existing: set = set()
+    if missing_only:
+        existing = {
+            row[pk_field]
+            for row in db.fetchall(f"SELECT {pk_field} FROM {table}")  # nosec B608 — table/pk are CLI constants checked by Repository
+        }
 
     def _flush(b: list[dict]) -> tuple[int, int]:
         """Return (inserted_count, error_count) for the batch."""
@@ -110,6 +122,13 @@ def backfill(
             return ok, errs
 
     for record in _iter_jsonl(jsonl_path):
+        if missing_only:
+            pk = record.get(pk_field)
+            if pk in existing:
+                skipped += 1
+                continue
+            if pk is not None:
+                existing.add(pk)
         batch.append(record)
         if len(batch) >= batch_size:
             ok, errs = _flush(batch)
@@ -128,6 +147,7 @@ def backfill(
         "db_path": str(db_path),
         "table": table,
         "inserted": inserted,
+        "skipped": skipped,
         "errors": errors,
         "db_count_after": db_count,
     }
@@ -208,6 +228,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Records per insert batch (default: 500).",
     )
     p.add_argument(
+        "--missing-only",
+        action="store_true",
+        help="Insert only records whose primary key is not in the table yet; "
+        "never update existing rows.",
+    )
+    p.add_argument(
         "--verify",
         action="store_true",
         help="Verify parity only — no writes.",
@@ -248,11 +274,14 @@ def main(argv: list[str] | None = None) -> int:
         table=args.table,
         pk_field=args.pk_field,
         batch_size=args.batch_size,
+        missing_only=args.missing_only,
     )
     print(
         f"✓ Backfill complete"
         f"  table={result['table']}"
         f"  inserted={result['inserted']}"
+        f"  skipped={result['skipped']}"
+        f"  errors={result['errors']}"
         f"  db_count={result['db_count_after']}"
     )
     return 0
