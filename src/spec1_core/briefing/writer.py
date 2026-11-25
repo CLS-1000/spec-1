@@ -205,8 +205,8 @@ def write_brief(
     latest_path = briefs_dir / f"{prefix}_latest.md"
     prompts_dated_path = briefs_dir / f"{prompts_prefix}_{date_str}.md"
     prompts_latest_path = briefs_dir / f"{prompts_prefix}_latest.md"
-    # The daily index is copied to the public site by notitia_civica_publish.yml;
-    # other desks keep their own so they can't be listed as a daily brief.
+    # The daily index is the one daily-brief list; other desks keep their own
+    # so they can't be listed as a daily brief.
     index_path = briefs_dir / ("brief_index.jsonl" if prefix == "spec1_brief" else f"{prefix}_index.jsonl")
 
     brief = _strip_unresolved_placeholders(brief)

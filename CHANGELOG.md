@@ -6,6 +6,11 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Removed
+- **`notitia_civica_publish.yml`:** spec-1 no longer publishes to the Notitia Civica site. The Penfield Desk in the newsroom is the only publisher. `run-cycle.yml` (daily triage to the `data` branch) is unchanged. The workflow's test, `tests/test_notitia_civica_workflow.py`, goes with it. The `NOTITIA_PAT` secret is now unused.
+
 ## [0.8.0] — 2026-10-25
 
 ### Added

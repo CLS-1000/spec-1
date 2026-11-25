@@ -299,7 +299,7 @@ def readiness(draft_path: Optional[Path]) -> dict:
     """Whether a draft may be released, and why not.
 
     The tier check is the shared publish guard (writer.publish_block_reason, the
-    same one notitia_civica_publish.yml runs); the narrative desk adds a confidence floor.
+    same one `writer --check` runs); the narrative desk adds a confidence floor.
     """
     from spec1_core.briefing.writer import publish_block_reason
 
@@ -354,7 +354,7 @@ def receipt_for(date: str) -> Optional[dict]:
 
 
 def release_files(date: str) -> list[str]:
-    """What a release writes, and what notitia_civica_publish.yml then copies."""
+    """What a release writes."""
     return [f"{DAILY_PREFIX}_{date}.md", f"{DAILY_PREFIX}_{date}.meta.json",
             f"{DAILY_PREFIX}_latest.md", f"{DAILY_PREFIX}_latest.meta.json",
             f"{DAILY_PREFIX}_{date}.published.json"]

@@ -147,7 +147,8 @@ Reasoning models that wrap answers in `<think>` blocks are handled: the blocks a
 Rule-based output is never analysis, so it is never published.
 
 - **Every brief gets a provenance sidecar,** `<brief>.meta.json`: the run, the tier of its records (`llm_verified` / `rule_based`), and who wrote it (`model`, `rule_fallback`, `hand_written`).
-- **The publisher refuses** anything without a sidecar, or whose sidecar is not `llm_verified`. The check runs in three places: `notitia_civica_publish.yml`, `scripts/inject_brief_to_template.py` and `python -m spec1_core.briefing.writer --check <brief>`. One rule-based record makes the whole brief unpublishable.
+- **The publisher refuses** anything without a sidecar, or whose sidecar is not `llm_verified`. The check runs in `scripts/inject_brief_to_template.py` and `python -m spec1_core.briefing.writer --check <brief>`. One rule-based record makes the whole brief unpublishable.
+- **spec-1 does not publish to the Notitia Civica site.** The Penfield Desk in the Notitia Civica newsroom is the only publisher. spec-1 ingests, scores and triages, and the newsroom imports its records.
 - **GitHub Actions has no model, so it runs triage only.** `run-cycle.yml` (13:00 UTC daily) runs `--triage-only`: harvest, the four gates and Tier 3 rules, with no brief, handoff, PDF or case research. It commits state to the `data` branch. Real analysis runs locally with `make cycle`.
 
 ---
