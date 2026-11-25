@@ -130,7 +130,7 @@ def test_status(client):
     assert s["lookback_days"] == 90
     assert s["lookahead_days"] == 14
     assert s["max_per_run"] == 25
-    assert s["engine_model"] == "qwen2.5:3b"
+    assert s["engine_model"] == "llama3.2:3b"
     assert s["engine_reachable"] is False        # conftest blocks Ollama
     assert s["store_exists"] is True
 

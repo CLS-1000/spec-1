@@ -124,6 +124,43 @@ def block_real_llm_backends(request, monkeypatch):
     yield
 
 
+# Model choices a dev box may set in .env or the shell (the Kali box's .env set
+# OLLAMA_MODEL=qwen2.5:3b). Tests must see the built-in defaults.
+_MODEL_SETTING_KEYS = (
+    "OLLAMA_MODEL",
+    "SPEC1_OLLAMA_CHAT_MODEL",
+    "SPEC1_LLM_CLAUDE_MODEL",
+    "SPEC1_LLM_CLAUDE_WRITER_MODEL",
+    "OLLAMA_HOST",
+    "OLLAMA_CHAT_URL",
+    "SPEC1_OLLAMA_URL",
+)
+
+
+@pytest.fixture(autouse=True)
+def ignore_local_model_settings(tmp_path_factory, monkeypatch):
+    """Keep the checkout's .env and the shell's model choices out of tests.
+
+    model_config.load(spec1_home()) reads <repo>/.env first, and generator.py's
+    load_dotenv() copies .env into os.environ at import. Drop those keys and
+    point repo-anchored loads at an empty home; tests that set a key or pass
+    their own home still win (their setenv runs after this fixture).
+    """
+    from spec1_core.llm import model_config
+
+    for key in _MODEL_SETTING_KEYS:
+        monkeypatch.delenv(key, raising=False)
+    real_load = model_config.load
+    empty_home = tmp_path_factory.mktemp("no-dotenv")
+
+    def load(home, environ=None):
+        if Path(home).expanduser().resolve() == _REPO_ROOT:
+            return real_load(empty_home, environ)
+        return real_load(home, environ)
+
+    monkeypatch.setattr(model_config, "load", load)
+
+
 # ── Session guard: the suite must not write into the checkout ─────────────────
 #
 # Watches the places a stray relative default lands (repo root files and the

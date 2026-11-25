@@ -22,7 +22,9 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_OLLAMA_URL: Final[str] = "http://localhost:11434"
 DEFAULT_OLLAMA_MODEL: Final[str] = "llama3.2:triage"
-DEFAULT_OLLAMA_CHAT_MODEL: Final[str] = "qwen2.5:3b"
+# Brief writer. llama3.2:3b fits the ~4 GiB free on the Kali box and, unlike
+# qwen2.5:3b (research-only license, see MODEL_LICENSES), allows commercial use.
+DEFAULT_OLLAMA_CHAT_MODEL: Final[str] = "llama3.2:3b"
 DEFAULT_CALL_TIMEOUT: Final[float] = 180.0
 DEFAULT_CHAT_TIMEOUT: Final[float] = 600.0  # brief writer only
 DEFAULT_LLM_LOG_RELPATH: Final[str] = "logs/llm_fallback.jsonl"

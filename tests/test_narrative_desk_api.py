@@ -134,7 +134,7 @@ def test_generate_creates_job_and_draft(client, env):
     assert draft.name == f"spec1_brief_{DATE}_notitia_civica_run-leg.md"
     meta = json.loads(draft.with_name(draft.stem + ".meta.json").read_text())
     assert meta["voice"] == "notitia_civica" and meta["mode"] == "legislative"
-    assert meta["desk"] == "legislative" and meta["model"] == "qwen2.5:3b"
+    assert meta["desk"] == "legislative" and meta["model"] == "llama3.2:3b"
     assert meta["brief_backend"] == "local" and meta["brief_source"] == "model"
     assert meta["analysis_tier"] == "llm_verified" and meta["avg_confidence"] == 0.6
     assert [e["event"] for e in _log(env)] == ["draft_generated"]
@@ -270,7 +270,7 @@ def test_publish_promotes_and_writes_receipt(client, env):
     assert receipt["meta_sha256"] == hashlib.sha256(
         (briefs / f"spec1_brief_{DATE}.meta.json").read_bytes()).hexdigest()
     assert receipt["analyst_signature"] == "MJL" and receipt["voice"] == "notitia_civica"
-    assert receipt["model"] == "qwen2.5:3b" and receipt["supersedes"] is None
+    assert receipt["model"] == "llama3.2:3b" and receipt["supersedes"] is None
     assert receipt["git_commit"]
     on_disk = json.loads((briefs / f"spec1_brief_{DATE}.published.json").read_text())
     assert on_disk == receipt
@@ -334,7 +334,7 @@ def test_force_archives_previous_release_then_replaces(client, env):
 
 def test_status(client):
     s = client.get("/api/v1/narrative/status").json()
-    assert s["engine_model"] == "qwen2.5:3b" and s["engine_reachable"] is False
+    assert s["engine_model"] == "llama3.2:3b" and s["engine_reachable"] is False
     assert s["min_confidence"] == 0.55 and s["job_running"] is None
 
 
