@@ -596,7 +596,7 @@ class TestLocalChat:
         path = client.client.post.call_args.args[0]
         payload = client.client.post.call_args.kwargs["json"]
         assert path == "/api/chat"
-        assert payload["model"] == fallback_client.CHAT_MODEL == "qwen2.5:3b"
+        assert payload["model"] == fallback_client.CHAT_MODEL == "llama3.2:3b"
         assert payload["stream"] is False
         assert "format" not in payload
         assert payload["options"]["temperature"] == 0.4

@@ -63,7 +63,7 @@ OUTCOME_CONFLICTED   = "CONFLICTED"
 OUTCOME_ARCHIVE      = "ARCHIVE"
 
 # ── Analysis tier (how a record's classification was produced) ──────────────
-# llm_verified: a real model answered (local Qwen/Ollama/OpenAI-compatible, or Claude).
+# llm_verified: a real model answered (local Ollama/OpenAI-compatible, or Claude).
 # rule_based:   deterministic triage or the Tier 3 rule fallback. Never publishable.
 ANALYSIS_TIER_LLM_VERIFIED = "llm_verified"
 ANALYSIS_TIER_RULE_BASED   = "rule_based"

@@ -6,7 +6,7 @@
 
 """Daily intelligence brief generator.
 
-Local-first: the brief is written by Qwen 2.5 on the local Ollama server,
+Local-first: the brief is written by the local model on the Ollama server,
 then Claude Sonnet if Ollama is unavailable, then a rule-based raw-stats brief
 if both fail — never crashes the cycle.
 """
@@ -381,7 +381,7 @@ def _require_content(brief: str, backend: str) -> None:
 
 
 def generate_brief(records: list[dict], cycle_stats: dict, mode: str = "standard") -> tuple[str, str]:
-    """Generate the daily intelligence brief: local Qwen 2.5, then Claude, then rules.
+    """Generate the daily intelligence brief: local model, then Claude, then rules.
 
     ``cycle_stats["brief_backend"]`` records which model wrote it ("local" or
     "claude"); the rule-based path sets ``brief_fallback`` instead.
@@ -409,14 +409,14 @@ def generate_brief(records: list[dict], cycle_stats: dict, mode: str = "standard
         logger.error("Brief prompt build failed: %s", exc)
         return _fallback_brief(cycle_stats, records, reason="prompt build failed"), ""
 
-    # Tier 1: local Qwen 2.5 via Ollama.
+    # Tier 1: the local model via Ollama.
     try:
         from spec1_core.llm.fallback_client import LocalTier3Client
 
         brief = LocalTier3Client().chat(user_prompt, system_prompt=sys_prompt)
         _require_content(brief, "local model")
         cycle_stats["brief_backend"] = "local"
-        logger.info("Brief generated via local qwen2.5 (mode=%s) — %d words", mode, len(brief.split()))
+        logger.info("Brief generated via local model (mode=%s) — %d words", mode, len(brief.split()))
         return brief, prompts_text
     except Exception as exc:
         print(f"[briefing] Local model unavailable: {type(exc).__name__}: {exc}")
