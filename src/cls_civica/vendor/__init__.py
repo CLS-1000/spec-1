@@ -27,8 +27,8 @@ import hashlib
 from pathlib import Path
 
 UPSTREAM_REPO = "CLS-1000/gatepost"
-UPSTREAM_COMMIT = "d2efca9"
-GPCANON_DIGEST = "b908874a0cffac06"
+UPSTREAM_COMMIT = "19533fa"
+GPCANON_DIGEST = "f68b5ab9502061cb"
 
 VENDOR_DIR = Path(__file__).resolve().parent
 VERIFY_BUNDLE = VENDOR_DIR / "verify_bundle.py"
