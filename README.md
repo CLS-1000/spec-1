@@ -12,7 +12,7 @@ Every decision is written down, including the decision to throw something out. N
 |---|---|
 | **Sources** | 13 RSS feeds on national security, Korea, law and politics; Oregon's legislative API (bills and interim committees); OpenStates / LegiScan; FARA; Congress; courts; Portland campaign finance and seven local institutions |
 | **Filtering** | 4 gates (credibility, volume, velocity, novelty). Every pass *and* every rejection is logged with its score and the score it needed |
-| **Models** | Local first: Qwen 2.5 on Ollama does the analysis and writes the brief. Claude is the fallback, deterministic rules the floor. The cycle never crashes for lack of a model |
+| **Models** | Local first: Llama 3.2 (`llama3.2:3b`) on Ollama does the analysis and writes the brief. Claude is the fallback, deterministic rules the floor. The cycle never crashes for lack of a model |
 | **Publishing** | A brief is publishable only if every record behind it is `llm_verified`. Rule-based output is refused by the publisher, not just labelled |
 | **Integrity** | Append-only records; published findings sealed in an Ed25519 chain anyone can verify offline |
 | **Surfaces** | HTTP API, Triage Desk UI, MCP server (17 tools), CLIs |
@@ -124,7 +124,7 @@ Every model call goes through one client, and each task follows its own route: a
 | `claude` | Anthropic's API (`ANTHROPIC_API_KEY`) |
 | `mock` | Deterministic rules. No model, no network, always available |
 
-**The brief is local-first.** It is written by Qwen 2.5 on Ollama. If Ollama can't answer, Claude writes it (when a key is set). If neither can, a rule-based brief is written and says so under its title: *AI brief unavailable — … Rule-based brief generated from cycle data.* The cycle records which one wrote it (`brief_backend`).
+**The brief is local-first.** It is written by Llama 3.2 (`llama3.2:3b`) on Ollama. If Ollama can't answer, Claude writes it (when a key is set). If neither can, a rule-based brief is written and says so under its title: *AI brief unavailable — … Rule-based brief generated from cycle data.* The cycle records which one wrote it (`brief_backend`).
 
 **Analysis follows the task route.** With nothing configured, analysis tries Claude, then local, then rules. To keep analysis on your machine:
 
@@ -134,7 +134,7 @@ SPEC1_LLM_ROUTE_ANALYZE=local,mock
 
 Under that route, analysis falls back to rules, never to Claude.
 
-**Defaults sized for a laptop.** `qwen2.5:3b` is the brief model and, on machines under 8 GB, the analysis model. It runs CPU-only in about 2 GB, at roughly 10–20 seconds per verification and a few minutes per brief. `OLLAMA_MODEL` overrides both. 7B/8B models need more than 4.5 GiB free; on a smaller machine Ollama refuses them and the cycle falls back to rules.
+**Defaults sized for a laptop.** `llama3.2:3b` is the brief model and, on machines under 8 GB, the analysis model. It runs CPU-only in about 2 GB, at roughly 10–20 seconds per verification and a few minutes per brief. `OLLAMA_MODEL` overrides both. 7B/8B models need more than 4.5 GiB free; on a smaller machine Ollama refuses them and the cycle falls back to rules.
 
 Reasoning models that wrap answers in `<think>` blocks are handled: the blocks are stripped before the answer is read. Every call is logged to `logs/llm_fallback.jsonl` with its task and the backend that answered, so a weak result can be traced to the model that produced it.
 
@@ -193,7 +193,7 @@ cd spec-1
 pip install -e ".[dev]"
 cp .env.example .env            # ANTHROPIC_API_KEY is optional
 
-ollama pull qwen2.5:3b          # the local model; ollama serve must be running
+ollama pull llama3.2:3b         # the local model; ollama serve must be running
 ```
 
 | Command | What it does |
@@ -217,7 +217,7 @@ ollama pull qwen2.5:3b          # the local model; ollama serve must be running
 
 | Variable | What it does | Default |
 |---|---|---|
-| `OLLAMA_MODEL` | Local model for analysis and the brief | `qwen2.5:3b` (analysis uses `llama3` on 8 GB+ machines) |
+| `OLLAMA_MODEL` | Local model for analysis and the brief | `llama3.2:3b` (analysis uses `llama3` on 8 GB+ machines) |
 | `SPEC1_OLLAMA_URL` | Ollama address | `http://localhost:11434` |
 | `SPEC1_LOCAL_CHAT_TIMEOUT` | Seconds the local model gets to write a brief | `600` |
 | `SPEC1_LLM_ROUTE_<TASK>` | Route for one task, such as `ANALYZE` | `claude,local,mock` |
