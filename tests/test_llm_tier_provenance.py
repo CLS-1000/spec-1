@@ -256,7 +256,7 @@ def test_model_answer_records_backend_model_and_session(monkeypatch, tmp_path):
     from spec1_core.investigation import verifier
 
     _route_local_only(monkeypatch)
-    monkeypatch.setenv("OLLAMA_MODEL", "qwen2.5:3b")
+    monkeypatch.setenv("OLLAMA_MODEL", "llama3.2:3b")
     monkeypatch.setenv("SPEC1_LLM_LOG_PATH", str(tmp_path / "llm.jsonl"))
     monkeypatch.setattr(ollama_manager, "chat", MagicMock(return_value=json.dumps(
         {"verified": True, "confidence": 0.7, "reasoning": "ok", "classification": "MONITOR"})))
@@ -264,7 +264,7 @@ def test_model_answer_records_backend_model_and_session(monkeypatch, tmp_path):
                           hypothesis="h", queries=[], sources_to_check=[], analyst_leads=[])
     outcome = verifier.verify_investigation(inv, article="text")
     assert outcome.analysis_tier == ANALYSIS_TIER_LLM_VERIFIED
-    assert (outcome.tier_used, outcome.model) == ("ollama", "qwen2.5:3b")
+    assert (outcome.tier_used, outcome.model) == ("ollama", "llama3.2:3b")
     (entry,) = [json.loads(l) for l in (tmp_path / "llm.jsonl").read_text().splitlines()]
     assert outcome.llm_session == entry["session"]
 

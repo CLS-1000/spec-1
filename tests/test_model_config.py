@@ -137,3 +137,20 @@ def test_post_call_truncation_check_raises_prompt_too_long() -> None:
         pytest.raises(model_config.PromptTooLong, match="prompt_eval_count=4096 >= num_ctx=4096"),
     ):
         ollama_manager.chat("hello", "sys", "llama3.2:triage")
+
+
+@pytest.mark.parametrize("model", ["qwen2.5:3b", "qwen2.5:latest", "Qwen3:8b", "qwen3.5-4b"])
+def test_every_qwen_model_is_excluded(model: str) -> None:
+    assert not model_config.is_model_allowed(model)
+    assert "EXCLUDED" in model_config.describe_model_license(model)
+
+
+def test_qwen_in_env_is_refused(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text("OLLAMA_MODEL=qwen2.5:3b\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="excluded by licensing policy"):
+        model_config.load(tmp_path)
+
+
+def test_llama_models_stay_allowed() -> None:
+    for model in ("llama3.2:triage", "llama3.2:3b", "llama3.2:latest", "mistral:latest"):
+        assert model_config.is_model_allowed(model)

@@ -136,8 +136,8 @@ def test_status(client):
 
 
 def test_status_engine_follows_ollama_model(client, monkeypatch):
-    monkeypatch.setenv("OLLAMA_MODEL", "qwen2.5:7b")
-    assert client.get("/api/v1/desk/legislative/status").json()["engine_model"] == "qwen2.5:7b"
+    monkeypatch.setenv("OLLAMA_MODEL", "llama3:8b")
+    assert client.get("/api/v1/desk/legislative/status").json()["engine_model"] == "llama3:8b"
 
 
 # ── Records ───────────────────────────────────────────────────────────────────
