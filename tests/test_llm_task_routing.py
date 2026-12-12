@@ -142,7 +142,7 @@ def test_think_block_is_stripped_from_local_answers(monkeypatch, tmp_path):
 def test_think_block_is_stripped_on_ollama_backend_too(monkeypatch, tmp_path):
     monkeypatch.setenv("SPEC1_LLM_ROUTE_ANALYZE", "local")
     monkeypatch.setenv("SPEC1_LOCAL_BACKEND", "ollama")
-    monkeypatch.setenv("OLLAMA_MODEL", "qwen3:8b")
+    monkeypatch.setenv("OLLAMA_MODEL", "deepseek-r1:8b")
     reply = '<think>\nreasoning\n</think>\n{"classification": "ESCALATE", "confidence": 0.7}'
     with patch("spec1_core.llm.ollama_manager.is_running", return_value=True), \
          patch("spec1_core.llm.ollama_manager.ensure_model", return_value=True), \

@@ -84,10 +84,12 @@ MODEL_LICENSES: Final[tuple[ModelLicense, ...]] = (
     ),
 )
 
-# Unlicensed third-party fine-tunes / GGUF repacks explicitly excluded from use.
+# Excluded from use: unlicensed third-party fine-tunes / GGUF repacks, and every
+# Qwen model (operator decision 2026-11-20/25: Qwen's licenses don't fit commercial
+# use, llama3.2:3b replaced qwen2.5:3b). Matched case-insensitively anywhere in the name.
 EXCLUDED_MODEL_PATTERNS: Final[tuple[str, ...]] = (
     "uncensored",
-    "qwen3.5",
+    "qwen",
 )
 
 
