@@ -10,7 +10,7 @@ Every decision is written down, including the decision to throw something out. N
 
 | | |
 |---|---|
-| **Sources** | 13 RSS feeds on national security, Korea, law and politics; Oregon's legislative API (bills and interim committees); OpenStates / LegiScan; FARA; Congress; courts; Portland campaign finance and seven local institutions |
+| **Sources** | RSS feeds on national security, Korea, law and politics; Oregon's legislative API (bills and interim committees); OpenStates / LegiScan; FARA; Congress; courts; Portland campaign finance and seven local institutions |
 | **Filtering** | 4 gates (credibility, volume, velocity, novelty). Every pass *and* every rejection is logged with its score and the score it needed |
 | **Models** | Local first: Llama 3.2 (`llama3.2:3b`) on Ollama does the analysis and writes the brief. Claude is the fallback, deterministic rules the floor. The cycle never crashes for lack of a model |
 | **Publishing** | A brief is publishable only if every record behind it is `llm_verified`. Rule-based output is refused by the publisher, not just labelled |
@@ -73,7 +73,7 @@ PYTHONPATH=src python -m cls_civica verify out/civica_2025R1 --pubkey <public ke
 
 ### The standard desk (default)
 
-**Harvest.** Thirteen RSS feeds: War on the Rocks, The Cipher Brief, Just Security, RAND, the Atlantic Council, Defense One, 38 North, NK News, CSIS's Korea Chair, Yonhap, Lawfare, ProPublica and Politico. The list is one dictionary in `src/spec1_core/signal/harvester.py`. Items already in the store are skipped.
+**Harvest.** RSS feeds: War on the Rocks, The Cipher Brief, Just Security, RAND, the Atlantic Council, Defense One, 38 North, NK News, CSIS's Korea Chair, Yonhap, Lawfare, ProPublica and Politico. The list is one dictionary in `src/spec1_core/signal/harvester.py`. It is limited by the computer it runs on, not by the design; more sources can be added as hardware allows. Items already in the store are skipped.
 
 **Score.** Each item must clear all four gates.
 
