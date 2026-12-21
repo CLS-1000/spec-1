@@ -4,27 +4,32 @@
 # @status:   stable
 # @depends:  NONE
 
-"""Congressional trade collector — 3-source fallback chain.
+"""Congressional trade collector — live sources only.
 
 Source 1: Quiver Quantitative API  (QUIVER_API_KEY env var required)
 Source 2: Capitol Trades HTML scraper
-Source 3: Built-in sample data (3 hardcoded trades)
 
-Never raises. Returns list of raw dicts with keys:
+If neither answers, the result is empty and says why. SAMPLE_TRADES (3 invented
+trades) are for the explicit ``--sample`` mode and are never a fallback.
+
+Trades are raw dicts with at least these keys:
   politician, ticker, amount, trade_type, trade_date, committee, source
 """
 
 from __future__ import annotations
 
+import html
 import logging
 import os
 import re
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 logger = logging.getLogger(__name__)
 
 QUIVER_URL = "https://api.quiverquant.com/beta/live/congresstrading"
-CAPITOL_TRADES_URL = "https://capitoltrades.com/trades"
+QUIVER_PAGE_URL = "https://www.quiverquant.com/congresstrading/"
+CAPITOL_TRADES_URL = "https://www.capitoltrades.com/trades"
 
 # ─── Sample data ──────────────────────────────────────────────────────────────
 
@@ -65,15 +70,45 @@ SAMPLE_TRADES: list[dict] = [
 ]
 
 
-# ─── Amount parsing ───────────────────────────────────────────────────────────
+# ─── Field parsing ────────────────────────────────────────────────────────────
+
+_AMOUNT_RE = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*([KM])?", re.IGNORECASE)
+_AMOUNT_UNITS = {"": 1, "K": 1_000, "M": 1_000_000}
+
 
 def _parse_amount(raw: str) -> int:
-    """Parse an amount string like '$1,001 - $15,000' or '15001' to midpoint int."""
-    cleaned = re.sub(r"[$,\s]", "", str(raw))
-    nums = [int(x) for x in re.findall(r"\d+", cleaned)]
-    if not nums:
-        return 0
-    return int(sum(nums) / len(nums))
+    """Midpoint of an amount: '$1,001 - $15,000', '15K–50K', '1001.0' or '15001'."""
+    nums = [
+        float(number.replace(",", "")) * _AMOUNT_UNITS[unit.upper()]
+        for number, unit in _AMOUNT_RE.findall(str(raw))
+    ]
+    return int(sum(nums) / len(nums)) if nums else 0
+
+
+_TICKER_RE = re.compile(r"[A-Z][A-Z0-9.\-/]{0,9}")
+
+
+def _iso_date(raw: str) -> str:
+    """'25 Sept 2025' or '2025-09-25T00:00:00' -> '2025-09-25'; '' if it is not a full date."""
+    text = re.sub(r"\bSept\b", "Sep", " ".join(str(raw).split()))
+    for value, fmt in ((text[:10], "%Y-%m-%d"), (text, "%d %b %Y"), (text, "%d %B %Y"), (text, "%m/%d/%Y")):
+        try:
+            return datetime.strptime(value, fmt).strftime("%Y-%m-%d")
+        except ValueError:
+            continue
+    return ""
+
+
+def _usable(trades: list[dict], source: str) -> list[dict]:
+    """Keep trades with a name, a real ticker, an amount and a date; log how many were dropped."""
+    kept = [
+        t for t in trades
+        if t["politician"] and _TICKER_RE.fullmatch(t["ticker"]) and t["amount"] > 0 and t["trade_date"]
+    ]
+    if len(kept) < len(trades):
+        logger.warning("%s: dropped %d of %d rows missing a name, ticker, amount or date",
+                       source, len(trades) - len(kept), len(trades))
+    return kept
 
 
 # ─── Source 1: Quiver Quantitative ───────────────────────────────────────────
@@ -105,26 +140,81 @@ def _fetch_quiver() -> list[dict]:
         result.append({
             "politician": str(item.get("Representative", "")),
             "ticker": str(item.get("Ticker", "")).upper(),
-            "amount": _parse_amount(str(item.get("Amount", "0"))),
+            "amount": _parse_amount(str(item.get("Range") or item.get("Amount", "0"))),
+            "amount_text": str(item.get("Range") or item.get("Amount", "")),
             "trade_type": str(item.get("Transaction", "")),
-            "trade_date": str(item.get("TransactionDate", "")),
+            "trade_date": _iso_date(item.get("TransactionDate", "")),
             "committee": str(item.get("Committee", "")),
             "source": "quiver",
+            "source_url": QUIVER_PAGE_URL,
         })
-    return result
+    return _usable(result, "Quiver")
 
 
 # ─── Source 2: Capitol Trades HTML scraper ────────────────────────────────────
 
+_REQUIRED_COLUMNS = ("politician", "traded issuer", "traded", "type", "size")
+_PERSON_RE = re.compile(r"^(.*?)\s*(Republican|Democrat|Independent|Other)\s*(House|Senate)\s*([A-Z]{2})$")
+_ISSUER_TICKER_RE = re.compile(r"([A-Z][A-Z0-9.\-/]{0,9}):US\b")
+_TRADE_LINK_RE = re.compile(r"""href=["'][^"']*/trades/(\d+)""")
+
+
 def _text(cell: str) -> str:
-    return re.sub(r"<[^>]+>", " ", cell).strip()
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", cell)).split())
+
+
+def _cells(row: str, tag: str) -> list[str]:
+    return re.findall(rf"<{tag}\b[^>]*>(.*?)</{tag}>", row, re.DOTALL | re.IGNORECASE)
+
+
+def parse_capitol_trades(page: str) -> list[dict]:
+    """Read the trades table by column name.
+
+    Raises:
+        ValueError: If a column we rely on is missing. A changed layout must fail
+            loudly: reading by position once took company names for tickers and
+            publication dates for dollar amounts.
+    """
+    rows = re.findall(r"<tr\b[^>]*>(.*?)</tr>", page, re.DOTALL | re.IGNORECASE)
+    header = next((h for h in ([_text(c).lower() for c in _cells(r, "th")] for r in rows) if h), [])
+    missing = [c for c in _REQUIRED_COLUMNS if c not in header]
+    if missing:
+        raise ValueError(f"Capitol Trades layout changed: no column named {', '.join(missing)}")
+
+    trades = []
+    for row in rows:
+        cells = _cells(row, "td")
+        if len(cells) != len(header):
+            continue
+        col = {name: _text(cell) for name, cell in zip(header, cells)}
+        person = _PERSON_RE.match(col["politician"])
+        ticker = _ISSUER_TICKER_RE.search(col["traded issuer"])
+        link = _TRADE_LINK_RE.search(row)
+        trades.append({
+            "politician": person.group(1) if person else col["politician"],
+            "party": person.group(2) if person else "",
+            "chamber": person.group(3) if person else "",
+            "state": person.group(4) if person else "",
+            "ticker": ticker.group(1) if ticker else "",
+            "issuer": col["traded issuer"],
+            "owner": col.get("owner", ""),
+            "amount": _parse_amount(col["size"]),
+            "amount_text": col["size"],
+            "trade_type": col["type"],
+            "trade_date": _iso_date(col["traded"]),
+            "committee": "",
+            "source": "capitol_trades",
+            "source_url": f"{CAPITOL_TRADES_URL}/{link.group(1)}" if link else CAPITOL_TRADES_URL,
+        })
+    return _usable(trades, "Capitol Trades")
 
 
 def _fetch_capitol_trades() -> list[dict]:
-    """Scrape recent trades from Capitol Trades HTML table.
+    """Scrape recent trades from the Capitol Trades table.
 
     Raises:
         requests.RequestException: On HTTP failure.
+        ValueError: If the table layout changed.
     """
     import requests
 
@@ -134,59 +224,42 @@ def _fetch_capitol_trades() -> list[dict]:
         headers={"User-Agent": "Mozilla/5.0 (compatible; SPEC-1/0.2)"},
     )
     resp.raise_for_status()
-
-    rows = re.findall(r"<tr[^>]*>(.*?)</tr>", resp.text, re.DOTALL | re.IGNORECASE)
-    result = []
-    for row in rows[1:]:  # skip header row
-        cells = re.findall(r"<td[^>]*>(.*?)</td>", row, re.DOTALL | re.IGNORECASE)
-        if len(cells) < 5:
-            continue
-        record = {
-            "politician": _text(cells[0]),
-            "ticker": _text(cells[1]).upper()[:10],
-            "amount": _parse_amount(_text(cells[2])),
-            "trade_type": _text(cells[3]),
-            "trade_date": _text(cells[4]),
-            "committee": _text(cells[5]) if len(cells) > 5 else "",
-            "source": "capitol_trades",
-        }
-        if record["politician"] and record["ticker"]:
-            result.append(record)
-    return result
+    return parse_capitol_trades(resp.text)
 
 
 # ─── Public entry point ───────────────────────────────────────────────────────
 
-def fetch_trades() -> list[dict]:
-    """Collect congressional trade data using a 3-source fallback chain.
+@dataclass
+class TradeCollection:
+    """Live trades, where they came from, and why any other source was skipped."""
 
-    Tries sources in order:
-      1. Quiver Quantitative API  (requires QUIVER_API_KEY env var)
-      2. Capitol Trades HTML scraper
-      3. Built-in sample data
+    trades: list[dict] = field(default_factory=list)
+    source: str = ""
+    errors: list[str] = field(default_factory=list)
 
-    Never raises. Returns a list of normalized raw dicts.
+
+def collect_trades() -> TradeCollection:
+    """Collect live congressional trades. Never raises, and never returns sample data.
+
+    Tries, in order: Quiver Quantitative (needs QUIVER_API_KEY), then the Capitol
+    Trades table. If both fail, ``trades`` is empty and ``errors`` says why.
     """
-    # Source 1 — Quiver
-    try:
-        trades = _fetch_quiver()
+    result = TradeCollection()
+    for name, fetch in (("quiver", _fetch_quiver), ("capitol_trades", _fetch_capitol_trades)):
+        try:
+            trades = fetch()
+        except Exception as exc:
+            logger.warning("%s fetch failed: %s", name, exc)
+            result.errors.append(f"{name}: {exc}")
+            continue
         if trades:
-            logger.info("Quiver: fetched %d congressional trades", len(trades))
-            return trades
-        logger.warning("Quiver returned empty list — trying Capitol Trades")
-    except Exception as exc:
-        logger.warning("Quiver fetch failed (%s) — trying Capitol Trades", exc)
+            logger.info("%s: %d congressional trades", name, len(trades))
+            result.trades, result.source = trades, name
+            return result
+        result.errors.append(f"{name}: no usable trades")
+    return result
 
-    # Source 2 — Capitol Trades
-    try:
-        trades = _fetch_capitol_trades()
-        if trades:
-            logger.info("Capitol Trades: scraped %d records", len(trades))
-            return trades
-        logger.warning("Capitol Trades returned empty list — using sample data")
-    except Exception as exc:
-        logger.warning("Capitol Trades scrape failed (%s) — using sample data", exc)
 
-    # Source 3 — sample fallback
-    logger.info("Using built-in sample congressional trades (%d records)", len(SAMPLE_TRADES))
-    return list(SAMPLE_TRADES)
+def fetch_trades() -> list[dict]:
+    """The live trades from :func:`collect_trades`; empty when no live source answered."""
+    return collect_trades().trades

@@ -284,3 +284,22 @@ def test_proposals_endpoint(tmp_path: Path):
     finally:
         app.dependency_overrides.pop(get_intel_store, None)
         app.dependency_overrides.pop(get_verdict_store, None)
+
+
+def test_cli_reads_the_stores_spec1_writes(tmp_path: Path, monkeypatch, capsys):
+    """No paths given: the live intelligence store, and a verdict exactly as VerdictStore saves it."""
+    from spec1_core.tools.calibration_propose import main
+
+    monkeypatch.setenv("SPEC1_HOME", str(tmp_path))
+    monkeypatch.delenv("SPEC1_STORE_PATH", raising=False)
+    monkeypatch.delenv("SPEC1_VERDICTS_PATH", raising=False)
+    out = tmp_path / "out"
+
+    JsonlStore(tmp_path / "spec1_intelligence.jsonl").append(_record("r1", "CORROBORATED", 0.9))
+    assert main(["--out-dir", str(out)]) == 1
+    assert "No verdicts filed yet" in capsys.readouterr().err
+
+    VerdictStore(tmp_path / "verdicts.jsonl").save(Verdict(verdict_id="v1", record_id="r1", verdict="correct"))
+    assert main(["--out-dir", str(out)]) == 0
+    entry = json.loads((out / "calibration_report.jsonl").read_text(encoding="utf-8"))
+    assert entry["calibration"]["matched_verdicts"] == 1

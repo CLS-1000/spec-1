@@ -200,6 +200,8 @@ ollama pull llama3.2:3b         # the local model; ollama serve must be running
 |---|---|
 | `make cycle` | One full standard cycle: analysis, brief, handoff, PDF |
 | `make triage` | Harvest + gates + rules only, no model (what Actions runs) |
+| `spec1 lanes run` | Every signal lane; add a name (`news`, `congress`) to run one |
+| `spec1 lanes status` | When each lane last ran and what it holds |
 | `python -m spec1_core.app.cycle --desk legislative` | The Legislative & Judicial Desk |
 | `make run` | The HTTP API |
 | `make mcp` | The MCP server (17 tools) |
