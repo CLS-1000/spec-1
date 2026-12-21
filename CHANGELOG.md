@@ -8,6 +8,13 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **49 more RSS sources (62 in all):** think tanks, defense press, world news, US politics and courts, official releases (DOJ, State, Defense, GAO, CISA, UN), cyber and influence operations, and Oregon. Each has a `SOURCE_CREDIBILITY` weight; the new weights are starting values for operator sign-off.
+- **Model budget:** a full run sends at most 40 items to the model (`SPEC1_MAX_VERIFY`, `--max-verify`, 0 = no limit), taking every source's best item before any source's second. The rest are deferred to the next run. Triage-only runs are not limited.
+
+### Fixed
+- A feed that returns no items (blocked, moved or empty) is now listed in the run's errors. Before, it passed silently.
+
 ### Removed
 - **`notitia_civica_publish.yml`:** spec-1 no longer publishes to the Notitia Civica site. The Penfield Desk in the newsroom is the only publisher. `run-cycle.yml` (daily triage to the `data` branch) is unchanged. The workflow's test, `tests/test_notitia_civica_workflow.py`, goes with it. The `NOTITIA_PAT` secret is now unused.
 

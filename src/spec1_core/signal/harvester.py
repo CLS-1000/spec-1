@@ -7,7 +7,7 @@
 """RSS Harvester — ported from cls_osint/collectors/rss.py.
 
 Fetches RSS feeds using feedparser and produces Signal dataclass instances.
-Sources: War on the Rocks, Cipher Brief, Lawfare, RAND, Atlantic Council, Defense One.
+Sources: see DEFAULT_FEEDS. Every feed there needs a SOURCE_CREDIBILITY entry.
 """
 
 from __future__ import annotations
@@ -44,6 +44,62 @@ DEFAULT_FEEDS: dict[str, str] = {
     "lawfare": "https://www.lawfaremedia.org/feeds/articles",
     "propublica": "https://www.propublica.org/feeds/propublica/main",
     "politico": "https://rss.politico.com/politics-news.xml",
+    # Think tanks and policy research
+    "bellingcat": "https://www.bellingcat.com/feed/",
+    "crisis_group": "https://www.crisisgroup.org/rss.xml",
+    "rusi": "https://www.rusi.org/rss/latest-commentary.xml",
+    "chatham_house": "https://www.chathamhouse.org/path/whatsnew.xml",
+    "ecfr": "https://ecfr.eu/feed/",
+    "aspi_strategist": "https://www.aspistrategist.org.au/feed/",
+    "lowy_interpreter": "https://www.lowyinstitute.org/the-interpreter/rss.xml",
+    "arms_control_association": "https://www.armscontrol.org/rss.xml",
+    "stimson": "https://www.stimson.org/feed/",
+    "small_wars_journal": "https://smallwarsjournal.com/feed/",
+    # Defense press
+    "breaking_defense": "https://breakingdefense.com/feed/",
+    "defense_news": "https://www.defensenews.com/arc/outboundfeeds/rss/?outputType=xml",
+    "usni_news": "https://news.usni.org/feed",
+    "long_war_journal": "https://www.longwarjournal.org/feed",
+    "military_times": "https://www.militarytimes.com/arc/outboundfeeds/rss/?outputType=xml",
+    "task_and_purpose": "https://taskandpurpose.com/feed/",
+    # World affairs and world news
+    "foreign_policy": "https://foreignpolicy.com/feed/",
+    "the_diplomat": "https://thediplomat.com/feed/",
+    "bbc_world": "https://feeds.bbci.co.uk/news/world/rss.xml",
+    "guardian_world": "https://www.theguardian.com/world/rss",
+    "npr_world": "https://feeds.npr.org/1004/rss.xml",
+    "dw": "https://rss.dw.com/rdf/rss-en-world",
+    "france24": "https://www.france24.com/en/rss",
+    "rferl": "https://www.rferl.org/api/",
+    "meduza": "https://meduza.io/rss/en/all",
+    "kyiv_independent": "https://kyivindependent.com/news-archive/rss/",
+    "daily_nk": "https://www.dailynk.com/english/feed/",
+    # US politics, courts and accountability
+    "npr_politics": "https://feeds.npr.org/1014/rss.xml",
+    "roll_call": "https://rollcall.com/feed/",
+    "scotusblog": "https://www.scotusblog.com/feed/",
+    "courthouse_news": "https://www.courthousenews.com/feed/",
+    "occrp": "https://www.occrp.org/en/feed",
+    "icij": "https://www.icij.org/feed/",
+    "the_intercept": "https://theintercept.com/feed/?lang=en",
+    # Official sources: authentic releases, but each speaks for itself
+    "us_doj": "https://www.justice.gov/news/rss?type=press_release",
+    "us_state_department": "https://www.state.gov/rss-feed/press-releases/feed/",
+    "us_defense_department": "https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=1&Site=945&max=10",
+    "gao": "https://www.gao.gov/rss/reports.xml",
+    "cisa": "https://www.cisa.gov/cybersecurity-advisories/all.xml",
+    "un_news": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
+    # Cyber and influence operations
+    "krebs_on_security": "https://krebsonsecurity.com/feed/",
+    "the_record": "https://therecord.media/feed/",
+    "cyberscoop": "https://cyberscoop.com/feed/",
+    "citizen_lab": "https://citizenlab.ca/feed/",
+    "dfrlab": "https://dfrlab.org/feed/",
+    "euvsdisinfo": "https://euvsdisinfo.eu/feed/",
+    # Oregon and the states
+    "opb": "https://www.opb.org/arc/outboundfeeds/rss/?outputType=xml",
+    "oregon_capital_chronicle": "https://oregoncapitalchronicle.com/feed/",
+    "stateline": "https://www.stateline.org/feed/",
 }
 
 TIMEOUT = 15
@@ -243,6 +299,10 @@ def harvest_all(
         try:
             batch = list(fetch_feed(name, url, run_id=run_id, environment=environment, timeout=timeout))
             signals.extend(batch)
+            if not batch:
+                # A blocked or moved feed often answers with an empty or HTML page.
+                # Report it, or a dead source looks the same as a quiet one.
+                errors[name] = "no items returned (blocked, moved or empty)"
         except Exception as exc:
             errors[name] = str(exc)
 
