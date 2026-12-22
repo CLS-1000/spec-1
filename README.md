@@ -222,6 +222,8 @@ ollama pull llama3.2:3b         # the local model; ollama serve must be running
 | `OLLAMA_MODEL` | Local model for analysis and the brief | `llama3.2:3b` (analysis uses `llama3` on 8 GB+ machines) |
 | `SPEC1_OLLAMA_URL` | Ollama address | `http://localhost:11434` |
 | `SPEC1_MAX_VERIFY` | Most items sent to the model per full run; the rest wait for the next run. `0` = no limit | `40` |
+| `SPEC1_COVERAGE` | Count how many other outlets are running each story, using the [GDELT Project](https://www.gdeltproject.org/). A count is not confirmation: many outlets run the same wire story. Also `--coverage` | off |
+| `SPEC1_COVERAGE_HOURS` | Hours of news the count looks back over (up to 72). 24 hours is about 420 MB the first time | `24` |
 | `SPEC1_LOCAL_CHAT_TIMEOUT` | Seconds the local model gets to write a brief | `600` |
 | `SPEC1_LLM_ROUTE_<TASK>` | Route for one task, such as `ANALYZE`. Backends: `claude` (API key), `claude_cli` (your Claude plan through `claude -p`), `local`, `mock` | `claude,local,mock` |
 | `ANTHROPIC_API_KEY` | Enables the `claude` backend | unset |
