@@ -223,7 +223,7 @@ ollama pull llama3.2:3b         # the local model; ollama serve must be running
 | `SPEC1_OLLAMA_URL` | Ollama address | `http://localhost:11434` |
 | `SPEC1_MAX_VERIFY` | Most items sent to the model per full run; the rest wait for the next run. `0` = no limit | `40` |
 | `SPEC1_LOCAL_CHAT_TIMEOUT` | Seconds the local model gets to write a brief | `600` |
-| `SPEC1_LLM_ROUTE_<TASK>` | Route for one task, such as `ANALYZE` | `claude,local,mock` |
+| `SPEC1_LLM_ROUTE_<TASK>` | Route for one task, such as `ANALYZE`. Backends: `claude` (API key), `claude_cli` (your Claude plan through `claude -p`), `local`, `mock` | `claude,local,mock` |
 | `ANTHROPIC_API_KEY` | Enables the `claude` backend | unset |
 | `SPEC1_LOCAL_BACKEND` | `ollama`, or `openai` for other local servers | `ollama` |
 | `SPEC1_LOCAL_URL`, `SPEC1_LOCAL_MODEL` | Address and model for the `openai` backend | `http://localhost:5272/v1`; no model |

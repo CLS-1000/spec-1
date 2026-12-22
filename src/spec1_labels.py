@@ -79,7 +79,9 @@ ANALYSIS_TIER_LLM_VERIFIED = "llm_verified"
 ANALYSIS_TIER_RULE_BASED   = "rule_based"
 ANALYSIS_TIERS = (ANALYSIS_TIER_LLM_VERIFIED, ANALYSIS_TIER_RULE_BASED)
 # Fallback-client tier names that count as a real model.
-LLM_TIERS_REAL = frozenset({"claude", "local", "ollama"})
+# claude_cli is Claude reached through `claude -p` on the operator's own plan.
+LLM_TIER_CLAUDE_CLI = "claude_cli"
+LLM_TIERS_REAL = frozenset({"claude", LLM_TIER_CLAUDE_CLI, "local", "ollama"})
 # The deterministic Tier 3 rules backend. Older configs and logs call it
 # "mock" or "tier3"; those names still mean this backend.
 LLM_TIER_RULES = "rules"
