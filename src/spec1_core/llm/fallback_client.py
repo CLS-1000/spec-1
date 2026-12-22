@@ -8,6 +8,9 @@
 
 Backends:
   claude — Anthropic Claude (ANTHROPIC_API_KEY)
+  claude_cli — Claude Code's ``claude -p``, signed in with the operator's own
+           Claude plan. Uses plan limits, not an API key. Opt-in: it runs only
+           when a route names it.
   local  — a local model: Ollama, or any OpenAI-compatible server such as
            Foundry Local / AI Toolkit, vLLM, LM Studio (SPEC1_LOCAL_BACKEND)
   rules  — deterministic Tier 3 rules (tier3_rules); always available.
@@ -31,6 +34,9 @@ import json
 import logging
 import os
 import re
+import shutil
+import subprocess
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -43,6 +49,7 @@ from spec1_core.intelligence.store import anchor_to_home, spec1_home
 from spec1_core.llm import model_config, ollama_manager, tier3_rules
 from spec1_core.schemas.models import Tier3TriageVerdict
 from spec1_labels import (
+    LLM_TIER_CLAUDE_CLI,
     LLM_TIER_RULES,
     THREAT_HIGH,
     THREAT_LOW,
@@ -58,8 +65,15 @@ logger = logging.getLogger(__name__)
 _DEFAULT_CLAUDE_MODEL = model_config.DEFAULT_CLAUDE_MODEL
 _DEFAULT_OLLAMA_URL = model_config.DEFAULT_OLLAMA_URL
 _DEFAULT_OPENAI_COMPAT_URL = "http://localhost:5272/v1"   # Foundry Local / AI Toolkit
-_VALID_BACKENDS = ("claude", "local", LLM_TIER_RULES)
-_BACKEND_ALIASES = {"ollama": "local", "mock": LLM_TIER_RULES, "tier3": LLM_TIER_RULES}
+_VALID_BACKENDS = ("claude", LLM_TIER_CLAUDE_CLI, "local", LLM_TIER_RULES)
+_BACKEND_ALIASES = {
+    "ollama": "local",
+    "mock": LLM_TIER_RULES,
+    "tier3": LLM_TIER_RULES,
+    "claude-cli": LLM_TIER_CLAUDE_CLI,
+}
+# With either of these set, ``claude -p`` bills that credential instead of the plan.
+_API_CREDENTIAL_VARS = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
 
 
 def strip_reasoning(text: str) -> str:
@@ -276,9 +290,55 @@ class FallbackLLMClient:
         self._active_tier = "claude"
         return message.content[0].text.strip()
 
+    def _claude_cli_complete(self, prompt: str, system: str) -> str:
+        """Ask ``claude -p`` on the operator's Claude plan. Raises on any failure.
+
+        The prompt holds text from outside feeds, so the call gets no tools, no
+        MCP servers, no settings files and an empty working directory: the model
+        can answer and nothing else. The prompt goes in on stdin, never as an
+        argument.
+        """
+        exe = shutil.which("claude")
+        if not exe:
+            raise RuntimeError("claude command not found; install Claude Code and sign in")
+        cmd = [
+            exe, "-p",
+            "--output-format", "json",
+            "--model", self._model_name(LLM_TIER_CLAUDE_CLI) or model_config.DEFAULT_CLAUDE_MODEL,
+            "--tools", "",
+            "--strict-mcp-config",
+            "--setting-sources", "",
+            "--no-session-persistence",
+        ]
+        if system:
+            cmd += ["--system-prompt", system]
+        env = {k: v for k, v in os.environ.items() if k not in _API_CREDENTIAL_VARS}
+        with tempfile.TemporaryDirectory(prefix="spec1-claude-") as workdir:
+            try:
+                proc = subprocess.run(
+                    cmd, input=prompt, capture_output=True, text=True, encoding="utf-8",
+                    timeout=self._cfg.call_timeout, cwd=workdir, env=env, check=False,
+                )
+            except subprocess.TimeoutExpired as exc:
+                raise TimeoutError(f"claude -p gave no answer in {exc.timeout:.0f}s") from None
+        try:
+            reply = json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            reply = None
+        if not isinstance(reply, dict):
+            raise RuntimeError(f"claude -p exited {proc.returncode} without a JSON reply")
+        text = str(reply.get("result") or "").strip()
+        # A signed-out or over-limit call puts its message in "result" and still
+        # says subtype "success", so only is_error and the exit code are trusted.
+        if proc.returncode != 0 or reply.get("is_error") is not False:
+            raise RuntimeError(f"claude -p failed: {text[:200] or 'no message'}")
+        if not text:
+            raise RuntimeError("claude -p returned an empty answer")
+        return text
+
     def _model_name(self, backend: str) -> str | None:
         """The model a backend uses, as configured for this client."""
-        if backend == "claude":
+        if backend in ("claude", LLM_TIER_CLAUDE_CLI):
             return model_config.load(spec1_home()).claude_model
         if backend == "local":
             return self._ollama_model if self._local_backend == "ollama" else (self._local_model or None)
@@ -293,6 +353,8 @@ class FallbackLLMClient:
     def _backend_complete(self, backend: str, prompt: str, system: str) -> str:
         if backend == "claude":
             return self._claude_complete(prompt, system)
+        if backend == LLM_TIER_CLAUDE_CLI:
+            return self._claude_cli_complete(prompt, system)
         if backend == "local":
             if self._local_backend == "ollama":
                 raw = self._ollama_complete(prompt, system)

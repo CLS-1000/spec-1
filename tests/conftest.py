@@ -118,6 +118,9 @@ def block_real_llm_backends(request, monkeypatch):
         raise ConnectionError("Ollama offline (test)")
 
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    # A dev box's .env may route to claude_cli, which would spend the real plan.
+    monkeypatch.delenv("SPEC1_LLM_ROUTE", raising=False)
+    monkeypatch.delenv("SPEC1_LLM_ROUTE_ANALYZE", raising=False)
     monkeypatch.setenv("OLLAMA_AUTO_SPAWN", "false")
     monkeypatch.setattr(ollama_manager, "is_running", lambda *a, **k: False)
     monkeypatch.setattr(LocalTier3Client, "chat", _offline)
