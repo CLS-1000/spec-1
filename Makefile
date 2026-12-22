@@ -1,4 +1,4 @@
-.PHONY: install test test-fast test-cov lint run mcp cycle triage backfill calibration workspace clean help brief leads psyop research organize
+.PHONY: lanes lanes-status install test test-fast test-cov lint run mcp cycle triage backfill calibration workspace clean help brief leads psyop research organize
 
 PYTHONPATH := src
 PYTHON     := PYTHONPATH=$(PYTHONPATH) python
@@ -14,6 +14,8 @@ help:
 	@echo "  make mcp          Start MCP server"
 	@echo "  make cycle        Run one-shot intelligence cycle (rich path)"
 	@echo "  make triage       Harvest + 4 gates + rules only, no model (what Actions runs)"
+	@echo "  make lanes        Run every signal lane (one: make lanes ARGS=congress)"
+	@echo "  make lanes-status Show when each lane last ran and what it found"
 	@echo "  make backfill     Backfill briefs for historical run_ids"
 	@echo "  make calibration  Generate calibration proposal report"
 	@echo "  make brief        Generate a daily brief for the latest run_id (operator tool)"
@@ -52,13 +54,17 @@ cycle:
 triage:
 	$(PYTHON) -m spec1_core.app.cycle --triage-only $(ARGS)
 
+lanes:
+	$(PYTHON) -m spec1_lanes lanes run $(ARGS)
+
+lanes-status:
+	$(PYTHON) -m spec1_lanes lanes status
+
 backfill:
 	$(PYTHON) -m spec1_core.tools.historical_briefs $(ARGS)
 
 calibration:
 	$(PYTHON) -m spec1_core.tools.calibration_propose \
-		--intel data/spec1_intelligence.jsonl \
-		--verdicts data/verdicts.jsonl \
 		--out-dir generated/ $(ARGS)
 
 brief:

@@ -7,7 +7,8 @@
 """Congressional Trade Pipeline — full cycle runner.
 
 Collects, scores, and analyzes congressional stock trades for
-conflict-of-interest (COI) patterns using a 3-source data fallback chain.
+conflict-of-interest (COI) patterns. Live runs use live sources only; sample
+trades need ``--sample`` and go to their own store.
 
 Usage:
     python -m spec1_core.congressional.cycle            # live mode
@@ -29,15 +30,17 @@ from spec1_core.investigation.generator import generate_investigation
 from spec1_core.investigation.verifier import verify_investigation
 from spec1_core.schemas.models import ParsedSignal, Signal
 
-from spec1_core.congressional.collector import fetch_trades, SAMPLE_TRADES
+from spec1_core.congressional.collector import SAMPLE_TRADES, collect_trades
 from spec1_core.congressional.parser import parse_batch
 from spec1_core.congressional.scorer import score_signal, clear_novelty_cache
 from spec1_core.congressional.analyzer import analyze
+from spec1_labels import DATA_STATUS_LIVE, DATA_STATUS_SAMPLE
 
 configure_root()
 logger = get_logger(__name__)
 
 DEFAULT_STORE_PATH = Path("spec1_congressional_intelligence.jsonl")
+SAMPLE_STORE_PATH = Path("spec1_congressional_sample.jsonl")
 KILL_FILE = Path(".cls_kill")
 
 # Module-level state consumed by API /congressional/status
@@ -112,7 +115,11 @@ def run_congressional_cycle(
         return {"status": "killed", "run_id": None, "domain": "congressional"}
 
     run_id = run_id or new_run_id()
-    store_path = anchor_to_home(store_path) if store_path == DEFAULT_STORE_PATH else Path(store_path)
+    data_status = DATA_STATUS_SAMPLE if sample else DATA_STATUS_LIVE
+    if store_path in (DEFAULT_STORE_PATH, anchor_to_home(DEFAULT_STORE_PATH)):
+        # Invented trades never go into the live store.
+        store_path = anchor_to_home(SAMPLE_STORE_PATH if sample else DEFAULT_STORE_PATH)
+    store_path = Path(store_path)
     store  = JsonlStore(store_path)
     started_at = datetime.now(timezone.utc).isoformat()
     clear_novelty_cache()
@@ -129,7 +136,8 @@ def run_congressional_cycle(
     stats: dict = {
         "run_id":               run_id,
         "domain":               "congressional",
-        "mode":                 "sample" if sample else "live",
+        "mode":                 data_status,
+        "trade_source":         "",
         "started_at":           started_at,
         "trades_fetched":       0,
         "signals_parsed":       0,
@@ -141,12 +149,22 @@ def run_congressional_cycle(
     }
 
     # ── Step 1: Collect ───────────────────────────────────────────────────────
-    src_label = "sample data" if sample else "live (Quiver → Capitol Trades → fallback)"
+    src_label = "sample data" if sample else "live (Quiver → Capitol Trades)"
     if verbose:
         print(f"[1/4] Collecting congressional trades from {src_label}...")
 
     try:
-        raw_trades = list(SAMPLE_TRADES) if sample else fetch_trades()
+        if sample:
+            raw_trades = list(SAMPLE_TRADES)
+            stats["trade_source"] = "sample"
+        else:
+            collected = collect_trades()
+            raw_trades = collected.trades
+            stats["trade_source"] = collected.source
+            if not raw_trades:
+                stats["errors"].extend(f"collect:{e}" for e in collected.errors)
+                if verbose:
+                    print("      No live source answered. Nothing will be stored.")
         stats["trades_fetched"] = len(raw_trades)
         if verbose:
             print(f"      Fetched {len(raw_trades)} raw trades")
@@ -205,6 +223,8 @@ def run_congressional_cycle(
                 **record.to_dict(),
                 "run_id":                 run_id,
                 "domain":                 "congressional",
+                "data_status":            data_status,
+                "analysis_tier":          outcome.analysis_tier,
                 "signal_id":              sig.signal_id,
                 "signal_source":          sig.source,
                 "signal_url":             sig.url,

@@ -62,6 +62,16 @@ OUTCOME_MONITOR      = "MONITOR"
 OUTCOME_CONFLICTED   = "CONFLICTED"
 OUTCOME_ARCHIVE      = "ARCHIVE"
 
+# ── Data status (whether a record describes something real) ──────────────────
+DATA_STATUS_LIVE   = "live"      # fetched from a real source
+DATA_STATUS_SAMPLE = "sample"    # built-in demo data; never stored as live
+
+# ── Lane run status (spec1_lanes) ─────────────────────────────────────────────
+LANE_OK      = "ok"
+LANE_PARTIAL = "partial"         # collected records, but something failed
+LANE_NO_DATA = "no_data"         # ran cleanly and found nothing
+LANE_FAILED  = "failed"
+
 # ── Analysis tier (how a record's classification was produced) ──────────────
 # llm_verified: a real model answered (local Ollama/OpenAI-compatible, or Claude).
 # rule_based:   deterministic triage or the Tier 3 rule fallback. Never publishable.
