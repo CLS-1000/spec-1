@@ -263,7 +263,7 @@ def fetch_feed(
         author = _get_author(entry)
         dated = _entry_date(entry)
         published_at = dated or datetime.now(timezone.utc)
-        metadata = {"feed_url": url, "tags": [name]}
+        metadata = {"feed_url": url, "tags": [name], "title": title}
         if dated is None:
             metadata[SIGNAL_DATE_MISSING_KEY] = True
 

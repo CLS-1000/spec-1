@@ -223,6 +223,61 @@ def resolve_max_verify(value: Optional[int] = None) -> int:
     return max(value, 0)
 
 
+def resolve_coverage(value: Optional[bool] = None) -> bool:
+    """Whether to count outlets with GDELT: argument, then SPEC1_COVERAGE. Off by default."""
+    if value is not None:
+        return value
+    return os.environ.get("SPEC1_COVERAGE", "").strip().lower() in ("1", "true", "yes")
+
+
+def _coverage_hours() -> int:
+    from spec1_core.signal.coverage import DEFAULT_HOURS
+    raw = os.environ.get("SPEC1_COVERAGE_HOURS", "").strip()
+    try:
+        return int(raw) if raw else DEFAULT_HOURS
+    except ValueError:
+        logger.warning("SPEC1_COVERAGE_HOURS=%r is not a number; using %d", raw, DEFAULT_HOURS)
+        return DEFAULT_HOURS
+
+
+def count_coverage(opportunities: list, stats: dict, verbose: bool = False) -> dict[str, dict]:
+    """Return {signal_id: coverage} for this run's items. Never raises.
+
+    Read-only as far as the cycle goes: it runs after the gates and the model
+    budget, and nothing downstream uses it to score or classify.
+    """
+    from spec1_core.intelligence.store import spec1_home
+    from spec1_core.signal.coverage import SOURCE_NAME, CoverageIndex, load_articles
+
+    if not opportunities:
+        return {}
+    try:
+        articles = load_articles(spec1_home() / "cache" / "gdelt", hours=_coverage_hours())
+        stats["coverage_files_read"] = articles.files_read
+        stats["coverage_files_expected"] = articles.files_expected
+        stats["coverage_articles"] = len(articles.articles)
+        if not articles.articles:
+            stats["errors"].append("coverage:no GDELT files could be read")
+            return {}
+        # The newest file or two is often not published yet; more than that is a gap.
+        if articles.files_missing > 4:
+            stats["errors"].append(
+                f"coverage:only {articles.files_read} of {articles.files_expected} GDELT files read")
+        if verbose:
+            print(f"\n[Coverage] {len(articles.articles)} headlines from the last {articles.hours} h "
+                  f"({SOURCE_NAME}, {articles.files_read} of {articles.files_expected} files)")
+        index = CoverageIndex(articles)
+        return {
+            sig.signal_id: index.lookup(title, sig.url)
+            for sig, _, _ in opportunities
+            if (title := (sig.metadata or {}).get("title"))
+        }
+    except Exception as exc:
+        logger.error("Coverage count failed: %s", exc)
+        stats["errors"].append(f"coverage:{exc}")
+        return {}
+
+
 def select_for_verification(opportunities: list, limit: int) -> tuple[list, list]:
     """Split opportunities into (this run, deferred), keeping harvest order.
 
@@ -258,6 +313,7 @@ def run_cycle(
     desk: str = "standard",
     since_days: Optional[int] = None,
     max_verify: Optional[int] = None,
+    coverage: Optional[bool] = None,
 ) -> dict:
     """Execute one full SPEC-1 cycle and return a summary dict.
 
@@ -281,6 +337,10 @@ def run_cycle(
     (default ``SPEC1_MAX_VERIFY``, else 40; 0 = no limit). The rest are deferred,
     not dropped: they are not stored, so the next run picks them up again while
     they are still fresh enough to pass the velocity gate.
+
+    ``coverage`` (default ``SPEC1_COVERAGE``, else off) adds ``outlet_coverage``
+    to each stored record: how many other outlets GDELT saw running the story.
+    It is a note, not a check; it never changes a score or a classification.
     """
     run_id = run_id or new_run_id()
     from spec1_core.intelligence.store import spec1_home as _spec1_home
@@ -476,6 +536,12 @@ def run_cycle(
             print(f"      Model budget: {len(opportunities)} this run, "
                   f"{len(deferred)} deferred to the next (SPEC1_MAX_VERIFY)")
 
+    outlet_coverage: dict[str, dict] = {}
+    if resolve_coverage(coverage):
+        outlet_coverage = count_coverage(opportunities, stats, verbose=verbose)
+        stats["coverage_items_checked"] = len(outlet_coverage)
+        stats["coverage_items_found"] = sum(1 for c in outlet_coverage.values() if c["outlets"])
+
     # ── Steps 4–7: Investigate → Verify → Analyze → Store ───────────────────
     if verbose:
         print("\n[4/7] Generating investigations...")
@@ -503,6 +569,8 @@ def run_cycle(
             record_dict = build_record_dict(
                 record, sig=sig, ps=ps, opp=opp, inv=inv, outcome=outcome,
                 run_id=run_id, environment=environment)
+            if sig.signal_id in outlet_coverage:
+                record_dict["outlet_coverage"] = outlet_coverage[sig.signal_id]
             store.append(record_dict)
             stored_records.append(record_dict)
             records_stored += 1
@@ -515,6 +583,9 @@ def run_cycle(
                     f"class={outcome.classification:14s} conf={outcome.confidence:.2f} "
                     f"tier={outcome.analysis_tier} src={sig.source}"
                 )
+                if sig.signal_id in outlet_coverage:
+                    from spec1_core.signal.coverage import describe
+                    print(f"        also seen: {describe(outlet_coverage[sig.signal_id])}")
         except Exception as exc:
             stats["errors"].append(f"pipeline:{opp.opportunity_id}:{exc}")
             if verbose:
@@ -702,6 +773,10 @@ if __name__ == "__main__":
     parser.add_argument("--max-verify", type=int, default=None,
                         help="Most items sent to the model per full run; the rest wait for the next "
                              f"run (default SPEC1_MAX_VERIFY or {DEFAULT_MAX_VERIFY}; 0 = no limit)")
+    parser.add_argument("--coverage", action="store_true", default=None,
+                        help="Count how many other outlets are running each story, from GDELT "
+                             "(also SPEC1_COVERAGE=true). About 420 MB for the first 24 hours; "
+                             "later runs fetch only new files")
     parser.add_argument("--reprocess-seen", action="store_true",
                         help="Score and store signals even if their signal_id is already in the store")
     parser.add_argument("--triage-only", action="store_true",
@@ -721,6 +796,7 @@ if __name__ == "__main__":
         desk=args.desk,
         since_days=args.since_days,
         max_verify=args.max_verify,
+        coverage=args.coverage,
     )
 
     print("\nRun Summary:")
