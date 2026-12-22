@@ -52,6 +52,10 @@ from spec1_core.investigation.verifier import verify_investigation
 from spec1_core.intelligence.analyzer import analyze
 from spec1_core.intelligence.store import JsonlStore, resolve_db_path, resolve_store_path
 from spec1_labels import ANALYSIS_TIER_LLM_VERIFIED, ANALYSIS_TIER_RULE_BASED, STAMPED_BY_CYCLE
+# Model checks per full run. A 3B model on a laptop takes about 10-20 seconds per
+# item, so 40 is roughly 7-13 minutes however many feeds are harvested.
+DEFAULT_MAX_VERIFY = 40
+
 try:
     from cls_db.dual_write import make_dual_writer as _make_dual_writer
     _DUAL_WRITE_AVAILABLE = True
@@ -207,6 +211,40 @@ def make_store(store_path: Path):
     return JsonlStore(store_path)
 
 
+def resolve_max_verify(value: Optional[int] = None) -> int:
+    """Return the per-run model budget: argument, SPEC1_MAX_VERIFY, then default. 0 = no limit."""
+    if value is None:
+        raw = os.environ.get("SPEC1_MAX_VERIFY", "").strip()
+        try:
+            value = int(raw) if raw else DEFAULT_MAX_VERIFY
+        except ValueError:
+            logger.warning("SPEC1_MAX_VERIFY=%r is not a number; using %d", raw, DEFAULT_MAX_VERIFY)
+            value = DEFAULT_MAX_VERIFY
+    return max(value, 0)
+
+
+def select_for_verification(opportunities: list, limit: int) -> tuple[list, list]:
+    """Split opportunities into (this run, deferred), keeping harvest order.
+
+    Each source's best item is taken before any source's second, so one busy
+    feed cannot use up the budget. Ties go to the higher score.
+    """
+    if limit <= 0 or len(opportunities) <= limit:
+        return opportunities, []
+    by_source: dict[str, list[int]] = {}
+    for i, (sig, _, _) in enumerate(opportunities):
+        by_source.setdefault(sig.source, []).append(i)
+    ranked: list[tuple[int, float, int]] = []
+    for idxs in by_source.values():
+        idxs.sort(key=lambda i: (-opportunities[i][2].score, i))
+        ranked.extend((rank, -opportunities[i][2].score, i) for rank, i in enumerate(idxs))
+    chosen = {i for _, _, i in sorted(ranked)[:limit]}
+    return (
+        [o for i, o in enumerate(opportunities) if i in chosen],
+        [o for i, o in enumerate(opportunities) if i not in chosen],
+    )
+
+
 def run_cycle(
     store_path: Optional[Path] = None,
     run_id: Optional[str] = None,
@@ -219,6 +257,7 @@ def run_cycle(
     triage_only: bool = False,
     desk: str = "standard",
     since_days: Optional[int] = None,
+    max_verify: Optional[int] = None,
 ) -> dict:
     """Execute one full SPEC-1 cycle and return a summary dict.
 
@@ -237,6 +276,11 @@ def run_cycle(
     classifies with the deterministic Tier 3 rules only: no model is tried and
     no brief, handoff, publication PDF or case research is produced. Records are
     stamped ``analysis_tier = rule_based``.
+
+    ``max_verify`` limits how many opportunities a full run sends to the model
+    (default ``SPEC1_MAX_VERIFY``, else 40; 0 = no limit). The rest are deferred,
+    not dropped: they are not stored, so the next run picks them up again while
+    they are still fresh enough to pass the velocity gate.
     """
     run_id = run_id or new_run_id()
     from spec1_core.intelligence.store import spec1_home as _spec1_home
@@ -279,6 +323,7 @@ def run_cycle(
         "signals_harvested": 0,
         "signals_parsed": 0,
         "opportunities_found": 0,
+        "opportunities_deferred": 0,
         "investigations_generated": 0,
         "outcomes_verified": 0,
         "records_stored": 0,
@@ -422,6 +467,14 @@ def run_cycle(
                 n = sum(1 for _, _, o in opportunities if o.priority == prio)
                 if n:
                     print(f"        {prio}: {n}")
+
+    if not triage_only:
+        opportunities, deferred = select_for_verification(
+            opportunities, resolve_max_verify(max_verify))
+        stats["opportunities_deferred"] = len(deferred)
+        if verbose and deferred:
+            print(f"      Model budget: {len(opportunities)} this run, "
+                  f"{len(deferred)} deferred to the next (SPEC1_MAX_VERIFY)")
 
     # ── Steps 4–7: Investigate → Verify → Analyze → Store ───────────────────
     if verbose:
@@ -646,6 +699,9 @@ if __name__ == "__main__":
     parser.add_argument("--env", default="production", help="Environment label")
     parser.add_argument("--timeout", type=int, default=15, help="Feed fetch timeout (seconds)")
     parser.add_argument("--max-signals", type=int, default=None, help="Cap signals processed")
+    parser.add_argument("--max-verify", type=int, default=None,
+                        help="Most items sent to the model per full run; the rest wait for the next "
+                             f"run (default SPEC1_MAX_VERIFY or {DEFAULT_MAX_VERIFY}; 0 = no limit)")
     parser.add_argument("--reprocess-seen", action="store_true",
                         help="Score and store signals even if their signal_id is already in the store")
     parser.add_argument("--triage-only", action="store_true",
@@ -664,6 +720,7 @@ if __name__ == "__main__":
         triage_only=args.triage_only,
         desk=args.desk,
         since_days=args.since_days,
+        max_verify=args.max_verify,
     )
 
     print("\nRun Summary:")

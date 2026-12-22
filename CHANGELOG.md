@@ -10,12 +10,15 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 - **Signal lanes (`spec1_lanes`):** `spec1 lanes run` runs every lane, `spec1 lanes run congress` runs one, and `spec1 lanes status` shows when each last ran and what it holds. The first two lanes are `news` (the standard cycle) and `congress` (reported stock trades). Every lane writes the newsroom's Exchange v1 envelope to `data/lanes/<lane>.jsonl` with a stable `record_id`, so an article or trade seen on ten runs is one record. Needs `pip install -e .` once for the `spec1` command; `python -m spec1_lanes` and `make lanes` work without it.
+- **49 more RSS sources (62 in all):** think tanks, defense press, world news, US politics and courts, official releases (DOJ, State, Defense, GAO, CISA, UN), cyber and influence operations, and Oregon. Each has a `SOURCE_CREDIBILITY` weight; the new weights are starting values for operator sign-off.
+- **Model budget:** a full run sends at most 40 items to the model (`SPEC1_MAX_VERIFY`, `--max-verify`, 0 = no limit), taking every source's best item before any source's second. The rest are deferred to the next run. Triage-only runs are not limited.
 
 ### Fixed
 - **Invented trades stored as live:** when Quiver and Capitol Trades both failed, the congressional cycle fell back to three sample trades and stored them with `mode: live`. Live runs now store nothing and report why. `--sample` still works and writes to `spec1_congressional_sample.jsonl`. Stored trades also carry `data_status` and `analysis_tier`.
 - **Capitol Trades columns:** the scraper read by position and took the issuer for the ticker and the publication date for the amount. It now reads by column name and fails if a column it needs is missing.
 - **Trade amounts:** `15K–50K` was read as 32 and `1001.0` as 500.
 - **`make calibration`:** crashed on any verdict saved by the store (`written_at`), and read `data/` instead of the files SPEC-1 writes. It now defaults to the live intelligence and verdict stores.
+- A feed that returns no items (blocked, moved or empty) is now listed in the run's errors. Before, it passed silently.
 
 ### Removed
 - **`notitia_civica_publish.yml`:** spec-1 no longer publishes to the Notitia Civica site. The Penfield Desk in the newsroom is the only publisher. `run-cycle.yml` (daily triage to the `data` branch) is unchanged. The workflow's test, `tests/test_notitia_civica_workflow.py`, goes with it. The `NOTITIA_PAT` secret is now unused.
