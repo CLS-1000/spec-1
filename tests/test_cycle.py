@@ -158,7 +158,9 @@ def test_harvest_error_captured(fake_feed_xml):
 
 
 def test_default_feeds_has_expected_sources():
-    assert len(DEFAULT_FEEDS) == 13
+    assert len(DEFAULT_FEEDS) >= 60
+    assert len(set(DEFAULT_FEEDS.values())) == len(DEFAULT_FEEDS)  # no feed listed twice
+    assert all(u.startswith("https://") for u in DEFAULT_FEEDS.values())
 
 
 def test_default_feeds_includes_rand():
@@ -751,3 +753,70 @@ def test_every_default_feed_is_calibrated():
     for name in DEFAULT_FEEDS:
         assert name in SOURCE_CREDIBILITY, f"{name} has no credibility score"
         assert SOURCE_CREDIBILITY[name] >= CREDIBILITY_THRESHOLD, name
+
+
+# ─── Model budget and dead feeds ─────────────────────────────────────────────
+
+def _opp(source, score):
+    from types import SimpleNamespace
+    return (SimpleNamespace(source=source), None, SimpleNamespace(score=score))
+
+
+def test_model_budget_takes_every_source_before_seconds():
+    from spec1_core.app.cycle import select_for_verification
+    opps = [_opp("busy", 0.95), _opp("busy", 0.94), _opp("busy", 0.93), _opp("quiet", 0.60)]
+    chosen, deferred = select_for_verification(opps, 2)
+    assert [(s.source, o.score) for s, _, o in chosen] == [("busy", 0.95), ("quiet", 0.60)]
+    assert len(deferred) == 2
+
+
+def test_model_budget_boundaries():
+    from spec1_core.app.cycle import select_for_verification
+    opps = [_opp("a", 0.9), _opp("b", 0.8)]
+    assert select_for_verification(opps, 0) == (opps, [])
+    assert select_for_verification(opps, 2) == (opps, [])
+    assert len(select_for_verification(opps, 1)[1]) == 1
+
+
+def test_resolve_max_verify(monkeypatch):
+    from spec1_core.app.cycle import DEFAULT_MAX_VERIFY, resolve_max_verify
+    monkeypatch.delenv("SPEC1_MAX_VERIFY", raising=False)
+    assert resolve_max_verify() == DEFAULT_MAX_VERIFY
+    monkeypatch.setenv("SPEC1_MAX_VERIFY", "7")
+    assert resolve_max_verify() == 7
+    assert resolve_max_verify(3) == 3
+    monkeypatch.setenv("SPEC1_MAX_VERIFY", "lots")
+    assert resolve_max_verify() == DEFAULT_MAX_VERIFY
+
+
+def _fresh_signals(n):
+    from datetime import datetime, timezone
+    text = "Pentagon investigation into military intelligence and nuclear sanctions. " * 12
+    return [Signal(signal_id=f"budget-{i}", source="lawfare", source_type="rss", text=text,
+                   url=f"https://example.com/{i}", author="", published_at=datetime.now(timezone.utc),
+                   velocity=0.0, engagement=0.0, run_id="r", environment="test", metadata={})
+            for i in range(n)]
+
+
+def test_deferred_items_are_picked_up_by_the_next_run(tmp_path):
+    store = tmp_path / "s.jsonl"
+    harvest = {"signals": _fresh_signals(3), "errors": {}}
+    with patch("spec1_core.app.cycle.harvest_all", return_value=harvest):
+        first = run_cycle(store_path=store, environment="test", verbose=False, max_verify=2)
+        second = run_cycle(store_path=store, environment="test", verbose=False, max_verify=2)
+    assert (first["records_stored"], first["opportunities_deferred"]) == (2, 1)
+    assert (second["records_stored"], second["opportunities_deferred"]) == (1, 0)
+
+
+def test_triage_only_ignores_the_model_budget(tmp_path):
+    harvest = {"signals": _fresh_signals(3), "errors": {}}
+    with patch("spec1_core.app.cycle.harvest_all", return_value=harvest):
+        stats = run_cycle(store_path=tmp_path / "s.jsonl", environment="test", verbose=False,
+                          triage_only=True, max_verify=1)
+    assert (stats["records_stored"], stats["opportunities_deferred"]) == (3, 0)
+
+
+def test_feed_with_no_items_is_reported():
+    with patch("spec1_core.signal.harvester.fetch_feed", return_value=iter(())):
+        result = harvest_all(feeds={"blocked_feed": "https://x.com"}, run_id="r", environment="test")
+    assert "no items" in result["errors"]["blocked_feed"]

@@ -10,7 +10,7 @@ Every decision is written down, including the decision to throw something out. N
 
 | | |
 |---|---|
-| **Sources** | 13 RSS feeds on national security, Korea, law and politics; Oregon's legislative API (bills and interim committees); OpenStates / LegiScan; FARA; Congress; courts; Portland campaign finance and seven local institutions |
+| **Sources** | RSS feeds on national security, world affairs, Korea, law, politics, cyber and Oregon; Oregon's legislative API (bills and interim committees); OpenStates / LegiScan; FARA; Congress; courts; Portland campaign finance and seven local institutions |
 | **Filtering** | 4 gates (credibility, volume, velocity, novelty). Every pass *and* every rejection is logged with its score and the score it needed |
 | **Models** | Local first: Llama 3.2 (`llama3.2:3b`) on Ollama does the analysis and writes the brief. Claude is the fallback, deterministic rules the floor. The cycle never crashes for lack of a model |
 | **Publishing** | A brief is publishable only if every record behind it is `llm_verified`. Rule-based output is refused by the publisher, not just labelled |
@@ -73,7 +73,7 @@ PYTHONPATH=src python -m cls_civica verify out/civica_2025R1 --pubkey <public ke
 
 ### The standard desk (default)
 
-**Harvest.** Thirteen RSS feeds: War on the Rocks, The Cipher Brief, Just Security, RAND, the Atlantic Council, Defense One, 38 North, NK News, CSIS's Korea Chair, Yonhap, Lawfare, ProPublica and Politico. The list is one dictionary in `src/spec1_core/signal/harvester.py`. Items already in the store are skipped.
+**Harvest.** RSS feeds from think tanks, the defense press, world news, US politics and courts, official releases, cyber and Oregon, including War on the Rocks, The Cipher Brief, Just Security, RAND, the Atlantic Council, Defense One, 38 North, NK News, CSIS's Korea Chair, Yonhap, Lawfare, ProPublica and Politico. The list is one dictionary in `src/spec1_core/signal/harvester.py`. A feed that returns nothing is reported as an error. Items already in the store are skipped.
 
 **Score.** Each item must clear all four gates.
 
@@ -219,6 +219,7 @@ ollama pull llama3.2:3b         # the local model; ollama serve must be running
 |---|---|---|
 | `OLLAMA_MODEL` | Local model for analysis and the brief | `llama3.2:3b` (analysis uses `llama3` on 8 GB+ machines) |
 | `SPEC1_OLLAMA_URL` | Ollama address | `http://localhost:11434` |
+| `SPEC1_MAX_VERIFY` | Most items sent to the model per full run; the rest wait for the next run. `0` = no limit | `40` |
 | `SPEC1_LOCAL_CHAT_TIMEOUT` | Seconds the local model gets to write a brief | `600` |
 | `SPEC1_LLM_ROUTE_<TASK>` | Route for one task, such as `ANALYZE` | `claude,local,mock` |
 | `ANTHROPIC_API_KEY` | Enables the `claude` backend | unset |
