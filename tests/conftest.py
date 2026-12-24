@@ -96,6 +96,21 @@ def mock_network_llm_calls(request):
         yield
 
 
+@pytest.fixture(autouse=True)
+def no_real_claude_cli(monkeypatch):
+    """claude_cli is first on the default route, and `claude` may be installed and
+    signed in on the box running the tests: a test must never spend the real plan.
+    Tests of the backend install their own fake `claude` on top of this."""
+    import shutil
+
+    real_which = shutil.which
+
+    def which(name, *args, **kwargs):
+        return None if name == "claude" else real_which(name, *args, **kwargs)
+
+    monkeypatch.setattr(shutil, "which", which)
+
+
 @pytest.fixture(autouse=True, scope="function")
 def block_real_llm_backends(request, monkeypatch):
     """Keep tests off the real Claude API and a real Ollama.

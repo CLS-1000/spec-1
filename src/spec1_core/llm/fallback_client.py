@@ -9,8 +9,10 @@
 Backends:
   claude — Anthropic Claude (ANTHROPIC_API_KEY)
   claude_cli — Claude Code's ``claude -p``, signed in with the operator's own
-           Claude plan. Uses plan limits, not an API key. Opt-in: it runs only
-           when a route names it.
+           Claude plan. Uses plan limits, not an API key. First on the default
+           route (the operator's rule, 2026-12-23: Claude writes from his
+           subscription by default, for now). Where ``claude`` is not installed
+           or not signed in, it fails fast and the next backend answers.
   local  — a local model: Ollama, or any OpenAI-compatible server such as
            Foundry Local / AI Toolkit, vLLM, LM Studio (SPEC1_LOCAL_BACKEND)
   rules  — deterministic Tier 3 rules (tier3_rules); always available.
@@ -18,7 +20,7 @@ Backends:
 
 Each task has a route — the ordered list of backends it may use. Routes come
 from SPEC1_LLM_ROUTE_<TASK> (e.g. SPEC1_LLM_ROUTE_ANALYZE=local,rules), then
-SPEC1_LLM_ROUTE, else the historical order claude,local,rules (local,rules in
+SPEC1_LLM_ROUTE, else claude_cli,claude,local,rules (local,rules in
 SPEC1_DEV_MODE). The cycle's analysis can run on a local model while Claude is
 reserved for writing.
 
@@ -84,6 +86,11 @@ def strip_reasoning(text: str) -> str:
     return text.strip()
 
 
+# The operator's rule (2026-12-23): Claude on his own plan writes by default.
+# The API key and the local model follow; rules are always last.
+DEFAULT_ROUTE: tuple[str, ...] = (LLM_TIER_CLAUDE_CLI, "claude", "local")
+
+
 def resolve_route(task: str = "default", dev_mode: bool = False) -> list[str]:
     """Return the ordered backends for *task*. ``rules`` is always last."""
     env = os.environ.get
@@ -95,7 +102,7 @@ def resolve_route(task: str = "default", dev_mode: bool = False) -> list[str]:
             if name in _VALID_BACKENDS and name not in route:
                 route.append(name)
     else:
-        route = ["local"] if dev_mode else ["claude", "local"]
+        route = ["local"] if dev_mode else list(DEFAULT_ROUTE)
     route = [b for b in route if b != LLM_TIER_RULES] + [LLM_TIER_RULES]
     return route
 
@@ -290,7 +297,26 @@ class FallbackLLMClient:
         self._active_tier = "claude"
         return message.content[0].text.strip()
 
-    def _claude_cli_complete(self, prompt: str, system: str) -> str:
+    def complete_with(self, backend: str, prompt: str, system: str = "", model: str | None = None) -> str:
+        """Ask one named backend, logged like any other call. Raises on failure.
+
+        For callers that walk their own chain, such as the brief.
+        """
+        t0 = time.monotonic()
+        try:
+            if backend == LLM_TIER_CLAUDE_CLI:
+                text = self._claude_cli_complete(prompt, system, model=model)
+            else:
+                text = self._backend_complete(backend, prompt, system)
+        except Exception as exc:
+            self._record_failure(backend, t0, exc)
+            raise
+        self._active_tier = self._tier_name(backend)
+        self._active_model = model or self._model_name(backend)
+        self._record(self._active_tier, t0, len(prompt + text), success=True, model=self._active_model)
+        return text
+
+    def _claude_cli_complete(self, prompt: str, system: str, model: str | None = None) -> str:
         """Ask ``claude -p`` on the operator's Claude plan. Raises on any failure.
 
         The prompt holds text from outside feeds, so the call gets no tools, no
@@ -304,7 +330,7 @@ class FallbackLLMClient:
         cmd = [
             exe, "-p",
             "--output-format", "json",
-            "--model", self._model_name(LLM_TIER_CLAUDE_CLI) or model_config.DEFAULT_CLAUDE_MODEL,
+            "--model", model or self._model_name(LLM_TIER_CLAUDE_CLI) or model_config.DEFAULT_CLAUDE_MODEL,
             "--tools", "",
             "--strict-mcp-config",
             "--setting-sources", "",

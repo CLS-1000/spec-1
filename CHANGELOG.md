@@ -8,6 +8,9 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Claude on the operator's plan writes by default (rule, 2026-12-23).** The default LLM route is now `claude_cli,claude,local,rules`: Claude Code's `claude -p` on Matthew's own Claude subscription first, then the API key, the local model and the rules. The brief tries `claude -p` with the writer model first, then the local model, the Claude API and the rule-based brief; `brief_backend` records `claude_cli`. Where `claude` isn't installed or signed in (GitHub Actions) it fails fast and the next backend answers. A route without `claude_cli` (`SPEC1_LLM_ROUTE_BRIEF=local,rules`) keeps a task off the plan. Tests can never reach the real `claude` command.
+
 ### Added
 - **Coverage counter (`--coverage`, `SPEC1_COVERAGE=true`):** adds `outlet_coverage` to each stored record: how many other outlets the GDELT Project saw running the story, how many different headlines there are among them, and up to five links. Off by default. It is a note, not a check: many outlets run the same wire story, and it never changes a gate, a score or a classification.
 - **Claude on your own plan (`claude_cli`):** `SPEC1_LLM_ROUTE_ANALYZE=claude_cli,local` checks stories with `claude -p`, signed in with the operator's Claude plan, and falls back to the local model. No API key; it counts against plan limits. Opt-in: the default route is unchanged. The call gets no tools, MCP servers or settings, because the prompt contains feed text. Records carry `tier_used: claude_cli`.

@@ -19,8 +19,8 @@ def clean_env(monkeypatch):
         monkeypatch.delenv(var, raising=False)
 
 
-def test_default_route_is_unchanged():
-    assert resolve_route("analyze") == ["claude", "local", "rules"]
+def test_default_route_puts_claude_on_the_plan_first():
+    assert resolve_route("analyze") == ["claude_cli", "claude", "local", "rules"]
     assert resolve_route("analyze", dev_mode=True) == ["local", "rules"]
 
 
