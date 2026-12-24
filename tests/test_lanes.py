@@ -42,6 +42,12 @@ def write_intel(*rows):
         fh.writelines(json.dumps(r) + "\n" for r in rows)
 
 
+@pytest.fixture(autouse=True)
+def offline_history(monkeypatch):
+    """The history lane reads the web; tests/test_lanes_history.py covers it offline."""
+    monkeypatch.setitem(LANES, "history", Lane("history", "", lambda context: LaneResult()))
+
+
 @pytest.fixture
 def quiet_cycle(monkeypatch):
     calls = []
