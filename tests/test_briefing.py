@@ -1316,3 +1316,60 @@ def test_generate_brief_empty_records_never_calls_a_model():
     assert "no records cleared the gates" in brief
     assert "No signals cleared the elevated threshold this cycle." in brief
     assert "No leads this cycle." in brief
+
+
+# ─── Claude on the operator's plan writes first (rule of 2026-12-23) ─────────
+
+def _fake_claude_cli(monkeypatch, *, answer=None, error=None):
+    from spec1_core.llm.fallback_client import FallbackLLMClient
+    calls = []
+
+    def complete_with(self, backend, prompt, system="", model=None):
+        calls.append((backend, model))
+        if error:
+            raise error
+        return answer
+
+    monkeypatch.setattr(FallbackLLMClient, "complete_with", complete_with)
+    return calls
+
+
+def test_brief_is_written_by_claude_on_the_plan_first(monkeypatch):
+    from spec1_core.briefing.generator import generate_brief
+    from spec1_labels import LLM_TIER_CLAUDE_CLI
+    calls = _fake_claude_cli(monkeypatch, answer=SAMPLE_BRIEF)
+    stats = make_cycle_stats()
+    brief, prompts = generate_brief([make_record()], stats)
+    assert brief == SAMPLE_BRIEF
+    assert stats["brief_backend"] == LLM_TIER_CLAUDE_CLI
+    assert calls[0][0] == LLM_TIER_CLAUDE_CLI
+    assert calls[0][1]  # the writer model, not the triage model
+    assert "## USER PROMPT" in prompts
+
+
+def test_brief_falls_through_when_claude_on_the_plan_is_unavailable(monkeypatch):
+    from spec1_core.briefing.generator import generate_brief
+    _fake_claude_cli(monkeypatch, error=RuntimeError("claude command not found"))
+    stats = make_cycle_stats()
+    with patch.dict("os.environ", {"ANTHROPIC_API_KEY": "test-key"}):
+        with patch("anthropic.Anthropic") as MockClient:
+            MockClient.return_value.messages.create.return_value = make_mock_claude_response(SAMPLE_BRIEF)
+            brief, _ = generate_brief([make_record()], stats)
+    assert brief == SAMPLE_BRIEF
+    assert stats["brief_backend"] == "claude"
+
+
+def test_brief_route_without_claude_cli_skips_it(monkeypatch):
+    from spec1_core.briefing.generator import generate_brief
+    calls = _fake_claude_cli(monkeypatch, answer=SAMPLE_BRIEF)
+    monkeypatch.setenv("SPEC1_LLM_ROUTE_BRIEF", "local,rules")
+    stats = make_cycle_stats()
+    generate_brief([make_record()], stats)
+    assert calls == []
+    assert stats.get("brief_backend") != "claude_cli"
+
+
+def test_brief_by_claude_on_the_plan_is_a_model_brief():
+    from spec1_labels import ANALYSIS_TIER_LLM_VERIFIED, LLM_TIER_CLAUDE_CLI, LLM_TIERS_REAL
+    assert LLM_TIER_CLAUDE_CLI in LLM_TIERS_REAL
+    assert ANALYSIS_TIER_LLM_VERIFIED

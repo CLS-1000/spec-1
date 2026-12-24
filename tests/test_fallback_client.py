@@ -371,10 +371,10 @@ class TestLatencyLogging:
 
         log_file = tmp_path / "llm_fallback.jsonl"
         assert log_file.exists()
-        entry = json.loads(log_file.read_text().strip())
-        assert entry["tier"] == "claude"
-        assert entry["success"] is True
-        assert entry["latency_ms"] >= 0
+        entries = [json.loads(l) for l in log_file.read_text().splitlines() if l.strip()]
+        # Claude on the plan is tried first (no `claude` command under test), then the API.
+        assert [(e["tier"], e["success"]) for e in entries] == [("claude_cli", False), ("claude", True)]
+        assert entries[-1]["latency_ms"] >= 0
 
     def test_log_written_on_tier3_call(self, tmp_path):
         client = make_client(tmp_path)
@@ -390,9 +390,9 @@ class TestLatencyLogging:
         # Each failed model attempt is its own success:false entry, then the
         # rules fallback is logged separately.
         assert [(e["tier"], e["success"]) for e in entries] == [
-            ("claude", False), ("ollama", False), ("rules", True)]
-        assert all(e.get("error") for e in entries[:2])
-        assert "error" not in entries[2]
+            ("claude_cli", False), ("claude", False), ("ollama", False), ("rules", True)]
+        assert all(e.get("error") for e in entries[:3])
+        assert "error" not in entries[3]
 
     def test_latency_ms_is_non_negative(self, tmp_path):
         client = make_client(tmp_path)
@@ -417,8 +417,8 @@ class TestLatencyLogging:
 
         log_file = tmp_path / "llm_fallback.jsonl"
         lines = [l for l in log_file.read_text().splitlines() if l.strip()]
-        # Two calls x (claude failed, ollama failed, rules) = 6 entries.
-        assert len(lines) == 6
+        # Two calls x (claude_cli failed, claude failed, ollama failed, rules) = 8 entries.
+        assert len(lines) == 8
         assert [json.loads(l)["tier"] for l in lines].count("rules") == 2
 
 

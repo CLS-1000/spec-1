@@ -42,7 +42,9 @@ def cli(monkeypatch):
     return fake
 
 
-def test_opt_in_only(monkeypatch):
+def test_first_by_default_and_named_routes_still_work(monkeypatch):
+    assert resolve_route("analyze")[0] == LLM_TIER_CLAUDE_CLI
+    monkeypatch.setenv("SPEC1_LLM_ROUTE_ANALYZE", "local,rules")
     assert LLM_TIER_CLAUDE_CLI not in resolve_route("analyze")
     for name in ("claude_cli,local", "claude-cli,local"):
         monkeypatch.setenv("SPEC1_LLM_ROUTE_ANALYZE", name)

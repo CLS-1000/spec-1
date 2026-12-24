@@ -29,7 +29,7 @@ spec-1/
 │   │   ├── investigation/           # generator, verifier
 │   │   ├── intelligence/            # analyzer, store
 │   │   ├── analysts/                # registry, credibility, discovery
-│   │   ├── briefing/                # generator (local-first: Qwen → Claude → rule-based brief)
+│   │   ├── briefing/                # generator (Claude on the plan → local → Claude API → rule-based brief)
 │   │   │                            # + writer (prefix-aware files, .meta.json sidecars) + templates
 │   │   ├── llm/                     # Local-first LLM layer
 │   │   │   ├── fallback_client.py   # FallbackLLMClient (task-routed claude/local/mock) and
@@ -383,7 +383,12 @@ source and bill actions are not 72-hour news. A recency window (`--since-days`, 
 days of upcoming hearings) and a per-run cap (`--max-signals`, default 25) replace them; priority
 comes from bill status.
 
-## LLM Layer — Local-First
+## LLM Layer — Claude on the Operator's Plan First
+
+**Rule (Matthew, 2026-12-23), the default for now, in every CLS-1000 repo:** Claude writes from his
+own Claude subscription (Claude Code's `claude -p`, signed in on his plan, no API key). The local
+model, the API key and the rules follow it in that order. Where `claude` is not installed or not
+signed in (GitHub Actions, a fresh box) the call fails fast and the next backend answers.
 
 Two clients in `spec1_core.llm.fallback_client`, both exception-safe:
 
@@ -391,21 +396,24 @@ Two clients in `spec1_core.llm.fallback_client`, both exception-safe:
 
 | Backend | What it is | Config |
 |---------|-----------|--------|
+| `claude_cli` | Claude Code `claude -p` on the operator's own plan; no tools, no MCP, empty working directory | Claude Code installed and signed in |
 | `local` | Ollama (default), or any OpenAI-compatible server (llama.cpp, vLLM, LM Studio) | `SPEC1_LOCAL_BACKEND`, `SPEC1_OLLAMA_URL`, `OLLAMA_MODEL`; `SPEC1_LOCAL_URL`, `SPEC1_LOCAL_MODEL` for `openai` |
 | `claude` | Anthropic API (default `claude-haiku-4-5-20251001`) | `ANTHROPIC_API_KEY`, `SPEC1_LLM_CLAUDE_MODEL` |
 | `mock` | Rule-based `tier3_rules` | Always available, always last |
 
 Route resolution: `SPEC1_LLM_ROUTE_<TASK>` (e.g. `SPEC1_LLM_ROUTE_ANALYZE=local,mock`), then
-`SPEC1_LLM_ROUTE`, else `claude,local,mock` (`local,mock` under `SPEC1_DEV_MODE=true`). The verifier
+`SPEC1_LLM_ROUTE`, else `claude_cli,claude,local,rules` (`local,rules` under `SPEC1_DEV_MODE=true`). The verifier
 uses task `analyze`; the analyst-loop audit uses the default task. `<think>` blocks are stripped.
 
 **`LocalTier3Client`** — direct Ollama client. `chat()` returns unconstrained markdown and raises
 on failure so a caller can fall through. `verify_triage_record()` returns a schema-constrained
 `Tier3TriageVerdict` or None.
 
-**The brief is local-first** (`briefing.generator.generate_brief`): `LocalTier3Client().chat()` →
-Claude Sonnet via the `anthropic` SDK (only if `ANTHROPIC_API_KEY` is set) → `_fallback_brief()`.
-`cycle_stats["brief_backend"]` records `local` or `claude`; the rule path sets `brief_fallback`.
+**The brief is Claude-on-the-plan first** (`briefing.generator.generate_brief`): `claude -p` with the
+writer model (skipped when `SPEC1_LLM_ROUTE_BRIEF` leaves out `claude_cli`) → `LocalTier3Client().chat()`
+→ Claude Sonnet via the `anthropic` SDK (only if `ANTHROPIC_API_KEY` is set) → `_fallback_brief()`.
+`cycle_stats["brief_backend"]` records `claude_cli`, `local` or `claude`; the rule path sets
+`brief_fallback`. Tests can never reach the real `claude` command (`tests/conftest.py`).
 
 **Model defaults (sized for the ~7 GB Kali/WSL box):**
 - Brief chat: `CHAT_MODEL = "qwen2.5:3b"`; timeout `SPEC1_LOCAL_CHAT_TIMEOUT` (default 600s).
@@ -615,8 +623,8 @@ All test functions must be fully implemented — no `pass` stubs, no `pytest.ski
 7. Tests use `tmp_path` fixtures and mock external network calls.
 8. `pyproject.toml` lists all packages under `[tool.setuptools.packages.find]`.
 9. Import canonical strings from `spec1_labels` — never hard-code label values.
-10. The briefing module is local-first: `LocalTier3Client.chat()` (Qwen on Ollama), then Claude,
-    then the rule-based brief — the cycle never crashes on LLM failure.
+10. The briefing module writes with Claude on the operator's plan first (`claude -p`), then the
+    local model, then the Claude API, then the rule-based brief — the cycle never crashes on LLM failure.
 11. Calibration is **descriptive**: it surfaces drift, it does not change thresholds. Tuning is
     a human decision. This preserves the "deterministic, legible" design philosophy.
 12. Verdicts are append-only; multiple verdicts per record are allowed and aggregators decide

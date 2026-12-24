@@ -25,7 +25,7 @@ import re
 from datetime import datetime, timezone
 
 
-from spec1_labels import BRIEF_RULE_FALLBACK_NOTE, VERIF_CORROBORATED
+from spec1_labels import BRIEF_RULE_FALLBACK_NOTE, LLM_TIER_CLAUDE_CLI, VERIF_CORROBORATED
 from spec1_core.briefing.templates import (
     GEO_SYSTEM_PROMPT,
     GEO_USER_PROMPT_TEMPLATE,
@@ -381,10 +381,14 @@ def _require_content(brief: str, backend: str) -> None:
 
 
 def generate_brief(records: list[dict], cycle_stats: dict, mode: str = "standard") -> tuple[str, str]:
-    """Generate the daily intelligence brief: local model, then Claude, then rules.
+    """Generate the daily intelligence brief: Claude on the operator's plan, then
+    the local model, then the Claude API, then rules.
 
-    ``cycle_stats["brief_backend"]`` records which model wrote it ("local" or
-    "claude"); the rule-based path sets ``brief_fallback`` instead.
+    Claude on the plan (``claude -p``) goes first by the operator's rule
+    (2026-12-23); a brief route without ``claude_cli``
+    (``SPEC1_LLM_ROUTE_BRIEF=local,rules``) skips it.
+    ``cycle_stats["brief_backend"]`` records which model wrote it ("claude_cli",
+    "local" or "claude"); the rule-based path sets ``brief_fallback`` instead.
 
     Returns a (brief, prompts_text) tuple where *brief* is the generated
     markdown and *prompts_text* is the full prompts payload (system + user)
@@ -409,9 +413,24 @@ def generate_brief(records: list[dict], cycle_stats: dict, mode: str = "standard
         logger.error("Brief prompt build failed: %s", exc)
         return _fallback_brief(cycle_stats, records, reason="prompt build failed"), ""
 
+    # Tier 0: Claude on the operator's own plan, the default writer.
+    from spec1_core.llm.fallback_client import FallbackLLMClient, LocalTier3Client, resolve_route
+
+    if LLM_TIER_CLAUDE_CLI in resolve_route("brief"):
+        try:
+            writer_model = model_config.load(spec1_home()).claude_writer_model
+            brief = FallbackLLMClient(task="brief").complete_with(
+                LLM_TIER_CLAUDE_CLI, user_prompt, system=sys_prompt, model=writer_model)
+            _require_content(brief, "Claude on the plan")
+            cycle_stats["brief_backend"] = LLM_TIER_CLAUDE_CLI
+            logger.info("Brief generated via claude -p (mode=%s) — %d words", mode, len(brief.split()))
+            return brief, prompts_text
+        except Exception as exc:
+            print(f"[briefing] Claude on the plan unavailable: {type(exc).__name__}: {exc}")
+            logger.warning("claude -p brief generation failed: %s", exc)
+
     # Tier 1: the local model via Ollama.
     try:
-        from spec1_core.llm.fallback_client import LocalTier3Client
 
         brief = LocalTier3Client().chat(user_prompt, system_prompt=sys_prompt)
         _require_content(brief, "local model")
