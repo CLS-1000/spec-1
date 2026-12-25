@@ -54,7 +54,8 @@ PYTHONPATH=src python -m spec1_core.app.cycle --desk legislative --since-days 90
 1. Restore state from the orphan `data` branch (stores, DB, past publications).
 2. Run `cycle --store spec1_intelligence.jsonl --env production --timeout 15 --triage-only`.
 3. Backfill JSONL records missing from SQLite (`backfill_jsonl_to_db --missing-only`), then a parity check that never fails the run.
-4. Commit `spec1_intelligence.jsonl`, `spec1.db`, `data/`, `briefs/`, `logs/` and publications to `data` as `data: cycle <run_id> <timestamp>`.
+4. Run the congress and history lanes. A lane that fails shows as a warning and never stops the commit.
+5. Commit `spec1_intelligence.jsonl`, `spec1.db`, `data/`, `briefs/`, `logs/` and publications to `data` as `data: cycle <run_id> <timestamp>`.
 
 The run ID comes from the run's own log, not the store tail, so a run where every signal was
 already seen still commits under its own ID.

@@ -9,6 +9,9 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- **The daily run also runs the congress and history lanes.** `run-cycle.yml` runs them after the cycle and commits `data/lanes/` to the `data` branch. A lane that fails shows as a warning and never stops the commit. Congress needs `QUIVER_API_KEY` as a repo secret, or Capitol Trades to answer; without either it stores nothing and says why.
+- **Standing roundup pages are held back.** USNI's trackers and Western Pacific Pulse, Small Wars Journal's daily link list, Just Security's Early Edition and UN News' World News in Brief hit many novelty terms and outscored real stories. They are matched by source and title (`signal/roundups.py`), logged in the gate decisions as `roundup`, and not stored. The four gates and their thresholds are unchanged.
+- **An empty feed now says why:** the site refused the request (with the HTTP status), the answer is not a feed, or the feed works but lists no items right now.
 - **Claude on the operator's plan writes by default (rule, 2026-12-23).** The default LLM route is now `claude_cli,claude,local,rules`: Claude Code's `claude -p` on Matthew's own Claude subscription first, then the API key, the local model and the rules. The brief tries `claude -p` with the writer model first, then the local model, the Claude API and the rule-based brief; `brief_backend` records `claude_cli`. Where `claude` isn't installed or signed in (GitHub Actions) it fails fast and the next backend answers. A route without `claude_cli` (`SPEC1_LLM_ROUTE_BRIEF=local,rules`) keeps a task off the plan. Tests can never reach the real `claude` command.
 
 ### Added

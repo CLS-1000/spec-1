@@ -21,6 +21,10 @@ SOURCE_NARRATIVE     = "NARRATIVE"
 # then scores velocity 0.0 so an undated item is never treated as fresh.
 SIGNAL_DATE_MISSING_KEY = "date_missing"
 
+# Listed in a gate decision's failed_gates when a standing roundup page (a link
+# list or tracker, not one story) is held back. It is not a fifth gate.
+BLOCKED_ROUNDUP = "roundup"
+
 # ── Congressional record types ────────────────────────────────────────────────
 RECORD_BILL       = "BILL"
 RECORD_RESOLUTION = "RESOLUTION"
