@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from typing import Sequence
 
 from cls_leads.schemas import Lead
+from spec1_core.intelligence.ranking import is_archived
 from spec1_labels import PRIORITY_CRITICAL, PRIORITY_HIGH, PRIORITY_MEDIUM, PRIORITY_LOW
 
 # Priority rules: (keywords, priority, category)
@@ -80,7 +81,8 @@ def generate_leads(
 ) -> list[Lead]:
     """Generate Lead objects from a list of record dicts.
 
-    Each qualifying record produces at most one lead.
+    Each qualifying record produces at most one lead. An archived record is one
+    the check set aside, so it is never a lead, however sure the check was.
     Leads are sorted by priority (CRITICAL → HIGH → MEDIUM → LOW).
     """
     now = datetime.now(timezone.utc)
@@ -88,6 +90,8 @@ def generate_leads(
     priority_order = {PRIORITY_CRITICAL: 0, PRIORITY_HIGH: 1, PRIORITY_MEDIUM: 2, PRIORITY_LOW: 3}
 
     for rec in records:
+        if is_archived(rec):
+            continue
         confidence = float(rec.get("confidence", rec.get("reach_score", rec.get("score", 0.5))))
         if confidence < min_confidence:
             continue

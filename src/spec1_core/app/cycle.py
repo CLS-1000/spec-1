@@ -80,6 +80,17 @@ last_run_state: dict = {
 }
 
 
+def _for_screen(key: str, value: object) -> object:
+    """A run-summary value fit to print. Evidence chains hold every article's excerpt."""
+    if key != "psyop_evidence_chains" or not isinstance(value, list):
+        return value
+    return "; ".join(
+        f"{c.get('pattern_name', '?')} ({len(c.get('supporting_signals') or []):,} signals, "
+        f"{len(c.get('source_metadata') or [])} sources)"
+        for c in value
+    ) or "none"
+
+
 def _build_psyop_signal(
     signals: list[Signal],
     parsed_signals: list[ParsedSignal],
@@ -802,7 +813,7 @@ if __name__ == "__main__":
     print("\nRun Summary:")
     for k, v in summary.items():
         if k != "errors":
-            print(f"  {k}: {v}")
+            print(f"  {k}: {_for_screen(k, v)}")
     if summary.get("errors"):
         print(f"\n  Errors ({len(summary['errors'])}):")
         for e in summary["errors"][:10]:
