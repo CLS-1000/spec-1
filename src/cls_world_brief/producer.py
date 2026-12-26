@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from typing import Sequence
 
 from cls_world_brief.schemas import BriefSection, WorldBrief
+from spec1_core.intelligence.ranking import reading_order
 
 # Topic clusters used to build brief sections
 _SECTION_TOPICS: list[tuple[str, list[str]]] = [
@@ -39,7 +40,7 @@ def _build_headline(records: list[dict]) -> str:
     if not records:
         return "No significant intelligence activity detected."
     # Use the first high-confidence record text as basis
-    top = sorted(records, key=lambda r: r.get("confidence", r.get("reach_score", 0.5)), reverse=True)
+    top = sorted(records, key=lambda r: reading_order(r, 0.5), reverse=True)
     for r in top[:3]:
         text = r.get("content", r.get("pattern", r.get("theme", "")))
         if text and len(text) > 20:
@@ -83,7 +84,7 @@ def _records_for_section(
             matching.append(rec)
 
     matching.sort(
-        key=lambda r: r.get("confidence", r.get("reach_score", r.get("score", 0.5))),
+        key=lambda r: reading_order(r, 0.5),
         reverse=True,
     )
     lines: list[str] = []

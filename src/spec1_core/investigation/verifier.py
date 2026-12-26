@@ -40,7 +40,10 @@ _SYSTEM_PROMPT = (
     "You are an intelligence analyst verifying a hypothesis. "
     "Respond with JSON only — no prose, no markdown fences. "
     'Schema: {"verified": bool, "confidence": float, "reasoning": str, '
-    '"classification": "' + VERIF_CORROBORATED + '"|"ESCALATE"|"INVESTIGATE"|"MONITOR"|"' + VERIF_CONFLICTED + '"|"ARCHIVE"}'
+    '"classification": "' + VERIF_CORROBORATED + '"|"ESCALATE"|"INVESTIGATE"|"MONITOR"|"' + VERIF_CONFLICTED + '"|"ARCHIVE"} '
+    '"confidence" is how sure you are that the classification you chose is the right one, '
+    "from 0.0 (a guess) to 1.0 (certain). It is not how true, credible or important the story "
+    "is: if you are sure an item belongs in ARCHIVE, its confidence is high."
 )
 
 
@@ -72,7 +75,7 @@ def _build_user_prompt(investigation: Investigation, article: str = "", source: 
             lines.append(f"  - {a}")
     lines.append("")
     lines.append(
-        "Based on the article (if given), hypothesis, queries, and sources, assess credibility. "
+        "Based on the article (if given), hypothesis, queries, and sources, choose the classification. "
         "Return JSON only."
     )
     return "\n".join(lines)

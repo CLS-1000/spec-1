@@ -23,6 +23,9 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - **Model budget:** a full run sends at most 40 items to the model (`SPEC1_MAX_VERIFY`, `--max-verify`, 0 = no limit), taking every source's best item before any source's second. The rest are deferred to the next run. Triage-only runs are not limited.
 
 ### Fixed
+- **`confidence` now has one meaning:** how sure the check is that the classification it chose is right. The verifier's instructions never said, so the model answered differently from item to item: on 2026-12-25 archived items ranged from 0.02 to 0.95. Records stored before this change mix meanings, so leave them out of calibration.
+- **Top records are picked by label first, then confidence** (`intelligence/ranking.py`), in the daily brief, the rule-based brief and the world brief. Before, an item that surely belonged in ARCHIVE could lead the list. Archived records no longer become leads.
+- **The run summary prints one line per psyop evidence chain** instead of its full contents, which ran to about a million characters.
 - **Invented trades stored as live:** when Quiver and Capitol Trades both failed, the congressional cycle fell back to three sample trades and stored them with `mode: live`. Live runs now store nothing and report why. `--sample` still works and writes to `spec1_congressional_sample.jsonl`. Stored trades also carry `data_status` and `analysis_tier`.
 - **Capitol Trades columns:** the scraper read by position and took the issuer for the ticker and the publication date for the amount. It now reads by column name and fails if a column it needs is missing.
 - **Trade amounts:** `15K–50K` was read as 32 and `1001.0` as 500.

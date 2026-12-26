@@ -32,6 +32,7 @@ from spec1_core.briefing.templates import (
     LEG_SYSTEM_PROMPT,
     LEG_USER_PROMPT_TEMPLATE,
 )
+from spec1_core.intelligence.ranking import reading_order
 from spec1_core.briefing.brief_package_templates import BRIEF_SYSTEM, BRIEF_USER, LEAD_PACKET_USER
 
 try:
@@ -100,11 +101,7 @@ def _build_prompt(records: list[dict], cycle_stats: dict, mode: str = "standard"
         if r.get("outcome_classification", r.get("classification", "")) in (VERIF_CORROBORATED, "ESCALATE")
     ]
     remaining = [r for r in records if r not in elevated]
-    standard_top10 = sorted(
-        remaining,
-        key=lambda r: float(r.get("confidence", r.get("outcome_confidence", 0.0))),
-        reverse=True,
-    )[:10]
+    standard_top10 = sorted(remaining, key=reading_order, reverse=True)[:10]
 
     geo_count = sum(1 for r in records if _classify_domain(r) == "geo")
     cyber_count = sum(1 for r in records if _classify_domain(r) == "cyber")
@@ -228,7 +225,7 @@ def _fallback_brief(
         if r.get("outcome_classification", r.get("classification", "")) in (VERIF_CORROBORATED, "ESCALATE")
     ]
     remaining = sorted(
-        (r for r in records if r not in elevated), key=_record_conf, reverse=True
+        (r for r in records if r not in elevated), key=reading_order, reverse=True
     )
     geo = [r for r in remaining if _classify_domain(r) == "geo"][:5]
     cyber = [r for r in remaining if _classify_domain(r) == "cyber"][:5]
