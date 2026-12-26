@@ -237,15 +237,32 @@ def _parse_feed(name: str, url: str, timeout: int) -> feedparser.FeedParserDict:
         return feedparser.parse(url, request_headers=_HEADERS)
 
 
+def _empty_reason(parsed: feedparser.FeedParserDict) -> str:
+    """Say why a feed gave nothing: refused, not a feed, or a working feed with no items."""
+    status = parsed.get("status")
+    if isinstance(status, int) and status >= 400:
+        return f"the site refused the request (HTTP {status})"
+    if parsed.get("bozo"):
+        return f"the answer is not a readable feed ({parsed.get('bozo_exception')})"
+    return "the feed works but lists no items right now"
+
+
 def fetch_feed(
     name: str,
     url: str,
     run_id: str = "",
     environment: str = "production",
     timeout: int = TIMEOUT,
+    problems: Optional[dict[str, str]] = None,
 ) -> Iterator[Signal]:
-    """Fetch a single RSS feed and yield Signal instances."""
+    """Fetch a single RSS feed and yield Signal instances.
+
+    When the feed has no entries, the reason is put in ``problems[name]``.
+    """
     parsed = _parse_feed(name, url, timeout)
+
+    if problems is not None and not parsed.get("entries"):
+        problems[name] = _empty_reason(parsed)
 
     if parsed.get("bozo") and not parsed.get("entries"):
         bozo_exc = parsed.get("bozo_exception")
@@ -295,14 +312,16 @@ def harvest_all(
     signals: list[Signal] = []
     errors: dict[str, str] = {}
 
+    reasons: dict[str, str] = {}
     for name, url in feeds.items():
         try:
-            batch = list(fetch_feed(name, url, run_id=run_id, environment=environment, timeout=timeout))
+            batch = list(fetch_feed(name, url, run_id=run_id, environment=environment,
+                                    timeout=timeout, problems=reasons))
             signals.extend(batch)
             if not batch:
                 # A blocked or moved feed often answers with an empty or HTML page.
                 # Report it, or a dead source looks the same as a quiet one.
-                errors[name] = "no items returned (blocked, moved or empty)"
+                errors[name] = f"no items returned: {reasons.get(name, 'no entry had a title and a link')}"
         except Exception as exc:
             errors[name] = str(exc)
 

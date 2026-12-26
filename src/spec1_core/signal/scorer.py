@@ -26,6 +26,7 @@ from typing import Optional
 
 from spec1_core.schemas.models import Opportunity, ParsedSignal, Signal
 from spec1_core.signal.parser import normalize_text
+from spec1_core.signal.roundups import is_roundup
 from spec1_core.config.calibration import (
     SOURCE_CREDIBILITY,
     DEFAULT_CREDIBILITY,
@@ -38,7 +39,7 @@ from spec1_core.config.calibration import (
     PRIORITY_ELEVATED,
     PRIORITY_STANDARD,
 )
-from spec1_labels import SIGNAL_DATE_MISSING_KEY
+from spec1_labels import BLOCKED_ROUNDUP, SIGNAL_DATE_MISSING_KEY
 
 
 
@@ -156,7 +157,8 @@ def evaluate_gates(signal: Signal, parsed: ParsedSignal) -> dict:
 
     Deterministic and side-effect free. ``score_signal`` uses this, and the
     cycle logs it for every signal — passed or blocked — so a reader can see
-    exactly why an item was surfaced or discarded.
+    exactly why an item was surfaced or discarded. A standing roundup page does
+    not pass whatever its scores are, and ``failed_gates`` says so.
     """
     credibility = _score_credibility(signal.source)
     volume = _score_volume(parsed.word_count)
@@ -174,11 +176,10 @@ def evaluate_gates(signal: Signal, parsed: ParsedSignal) -> dict:
                     "passed": novelty_hits >= NOVELTY_THRESHOLD,
                     "score": novelty_score},
     }
-    return {
-        "gates": gates,
-        "passed": all(g["passed"] for g in gates.values()),
-        "failed_gates": [name for name, g in gates.items() if not g["passed"]],
-    }
+    failed = [name for name, g in gates.items() if not g["passed"]]
+    if is_roundup(signal):
+        failed.append(BLOCKED_ROUNDUP)
+    return {"gates": gates, "passed": not failed, "failed_gates": failed}
 
 
 def composite_score(evaluation: dict) -> float:
@@ -199,7 +200,7 @@ def score_signal(
     parsed: ParsedSignal,
     run_id: str = "",
 ) -> Optional[Opportunity]:
-    """Score a signal through 4 gates. Returns Opportunity if all pass, else None."""
+    """Score a signal through 4 gates. Returns Opportunity if it passes, else None."""
     ev = evaluate_gates(signal, parsed)
     gate_results = {name: gate["passed"] for name, gate in ev["gates"].items()}
 

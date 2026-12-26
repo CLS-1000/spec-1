@@ -7,6 +7,9 @@ name: Run SPEC-1 cycle
 # harvests, scores the 4 gates and classifies with the deterministic rules.
 # Every record is stamped analysis_tier = rule_based and no brief, handoff or
 # PDF is written. Real analysis runs on Kali against the local model.
+#
+# After the cycle, the congress and history lanes run. They store facts, not
+# analysis. A lane that fails shows as a warning and never stops the commit.
 on:
   schedule:
     - cron: '0 13 * * *'   # 13:00 UTC = 06:00 PDT / 05:00 PST
@@ -90,6 +93,22 @@ jobs:
           python -m spec1_core.tools.backfill_jsonl_to_db \
             --jsonl spec1_intelligence.jsonl --table intelligence_records \
             --db spec1.db --verify 2>&1 | tee -a "$CYCLE_LOG" || true
+
+      # The news lane is left out: it would run the whole cycle a second time.
+      - name: Run the congress and history lanes
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          PYTHONPATH: src
+          QUIVER_API_KEY: ${{ secrets.QUIVER_API_KEY }}
+        run: |
+          for lane in congress history; do
+            if ! python -m spec1_lanes lanes run "$lane" > "$RUNNER_TEMP/lane.log" 2>&1; then
+              echo "::warning title=Lane failed::The $lane lane got no data. The log says why."
+            fi
+            tee -a "$CYCLE_LOG" < "$RUNNER_TEMP/lane.log"
+          done
+          rm -f data/lanes/.*.lock
 
       - name: Commit outputs to data branch
         run: |
