@@ -21,6 +21,7 @@ from spec1_core.signal.parser import parse_signal
 from spec1_core.signal.roundups import is_roundup
 from spec1_core.signal.scorer import evaluate_gates, score_signal
 from spec1_labels import BLOCKED_ROUNDUP
+from spec1_lanes.registry import LANES
 
 BODY = " The navy and army face a missile and drone threat from Russia and China." * 30
 
@@ -78,13 +79,14 @@ def test_an_empty_feed_says_why(answer: dict, reason: str) -> None:
     assert reason in result["errors"]["some_feed"]
 
 
-def test_the_daily_run_covers_both_lanes_before_it_commits() -> None:
+def test_the_daily_run_covers_every_other_lane_before_it_commits() -> None:
     path = Path(__file__).parent.parent / ".github" / "workflows" / "run-cycle.yml"
     text = path.read_text(encoding="utf-8")
-    lanes = text.index("- name: Run the congress and history lanes")
+    lanes = text.index("- name: Run the other lanes")
     commit = text.index("- name: Commit outputs to data branch")
     assert text.index("- name: Run cycle (triage only)") < lanes < commit
     step = text[lanes:commit]
     # A dead source must never cost the day's data.
     assert "continue-on-error: true" in step
-    assert "for lane in congress history" in step
+    named = step.split("for lane in ")[1].split(";")[0].split()
+    assert sorted(named) == sorted(set(LANES) - {"news"})

@@ -48,6 +48,14 @@ def offline_history(monkeypatch):
     monkeypatch.setitem(LANES, "history", Lane("history", "", lambda context: LaneResult()))
 
 
+@pytest.fixture(autouse=True)
+def offline_official_records(monkeypatch):
+    """These lanes read government services; tests/test_lanes_official.py covers them offline."""
+    for name in ("bills", "courts", "foreign_agents", "legislature", "lobbying", "threats"):
+        monkeypatch.setitem(LANES, name, Lane(name, "", lambda context: LaneResult()))
+    monkeypatch.setattr(congress, "house_trade_reports", lambda: [])
+
+
 @pytest.fixture
 def quiet_cycle(monkeypatch):
     calls = []
