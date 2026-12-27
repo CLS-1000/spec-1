@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""Restore live JSONL and SQLite stores from git history.
+"""HISTORICAL: a one-time recovery from git history. Use restore_from_data_branch.py.
+
+The daily cycle's stores now live on the `data` branch, written by run-cycle.yml.
+To get them back, run `python scripts/restore_from_data_branch.py`, which writes
+them to new files and never touches a live store.
+
+This script is kept for the record of the 2026 recovery. It refuses to run when
+spec1_intelligence.jsonl or spec1.db already exists (CLS-1000 F-10): it used to
+overwrite both with no check.
+
+Restore live JSONL and SQLite stores from git history.
 
 The intelligence export was removed from the public repo for security reasons
 (commit 6ee0d39) but remains accessible in git history. This script:
@@ -14,6 +24,7 @@ Run from the repo root:
 
 from __future__ import annotations
 
+import argparse
 import json
 import subprocess
 import sys
@@ -41,7 +52,8 @@ def _git_show(commit: str, path: str) -> bytes:
 
 
 def restore_jsonl(records: list[dict]) -> int:
-    with JSONL_PATH.open("w", encoding="utf-8") as fh:
+    # "x": never truncate a store that appeared after the check in main().
+    with JSONL_PATH.open("x", encoding="utf-8") as fh:
         for r in records:
             fh.write(json.dumps(r) + "\n")
     return len(records)
@@ -63,7 +75,25 @@ def restore_sqlite(records: list[dict]) -> int:
     return repo.count()
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> int:
+    global JSONL_PATH, DB_PATH
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--jsonl", type=Path, default=JSONL_PATH)
+    parser.add_argument("--db", type=Path, default=DB_PATH)
+    args = parser.parse_args(argv)
+    JSONL_PATH, DB_PATH = args.jsonl, args.db
+
+    existing = [path for path in (JSONL_PATH, DB_PATH) if path.exists()]
+    if existing:
+        names = ", ".join(str(path) for path in existing)
+        print(
+            f"Refusing to restore: {names} already exists and would be overwritten. "
+            "This script is historical; use scripts/restore_from_data_branch.py, "
+            "which restores into new files.",
+            file=sys.stderr,
+        )
+        return 1
+
     print(f"Extracting {EXPORT_PATH} from {PURGE_COMMIT}~1 ...")
     raw = _git_show(PURGE_COMMIT, EXPORT_PATH)
     records: list[dict] = json.loads(raw)
@@ -76,7 +106,8 @@ def main() -> None:
     print(f"  SQLite intel_records: {n_db}")
 
     print("\nDone. Run `get_stats` via MCP to confirm.")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

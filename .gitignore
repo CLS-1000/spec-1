@@ -115,3 +115,6 @@ DEMO_KEY.pem
 out/
 *.db-wal
 *.db-shm
+
+# scripts/restore_from_data_branch.py output: restored stores, never committed
+restored_*/
