@@ -530,11 +530,15 @@ OPENSTATES_API_KEY=                                # other states; without it Or
 SPEC1_LEG_JUD_PATH=leg_jud_briefs.jsonl            # rule-based desk view store
 
 # API Server
-SPEC1_API_HOST=127.0.0.1                           # non-loopback needs SPEC1_API_KEY
+# Loopback by default. Any other host (0.0.0.0, a LAN address) needs SPEC1_API_KEY:
+# without it the API refuses to start (exit 2).
+SPEC1_API_HOST=127.0.0.1
 SPEC1_API_PORT=8000
 
-# Authentication (required off loopback; unset = open, loopback only)
-SPEC1_API_KEY=
+# API Key Authentication
+# When set, all non-public endpoints require X-API-Key header or ?api_key= query param
+# Unset (or empty) means open access, allowed only on a loopback SPEC1_API_HOST
+# SPEC1_API_KEY=
 
 # Webhooks (comma-separated HTTPS URLs; fires cycle.completed)
 SPEC1_WEBHOOK_URLS=https://hooks.slack.com/...
