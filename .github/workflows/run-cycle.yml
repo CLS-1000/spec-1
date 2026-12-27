@@ -66,6 +66,12 @@ jobs:
             mkdir -p generated/briefs
             cp -a _data/publications/. generated/briefs/
           fi
+          # The gate decision log (every rejection and why), kept on the data
+          # branch as gate_decisions/<YYYY-MM>.jsonl.gz. Its line count before
+          # the cycle is what the check after the commit compares against.
+          GATE_LINES_BEFORE=$(python scripts/gate_log_archive.py restore \
+            _data/gate_decisions spec1_intelligence_gate_decisions.jsonl)
+          echo "GATE_LINES_BEFORE=$GATE_LINES_BEFORE" >> "$GITHUB_ENV"
 
       - name: Run cycle (triage only)
         env:
@@ -119,6 +125,8 @@ jobs:
             mkdir -p _data/publications
             cp -a generated/briefs/. _data/publications/
           fi
+          python scripts/gate_log_archive.py archive \
+            spec1_intelligence_gate_decisions.jsonl _data/gate_decisions
           cd _data
           git add -f -A
           if git diff --cached --quiet; then
@@ -132,3 +140,10 @@ jobs:
           RUN_ID=${RUN_ID:-unknown}
           git commit -q -m "data: cycle ${RUN_ID} $(date -u +%Y-%m-%dT%H:%MZ)"
           git push origin data
+
+      # After the push, so a mismatch never costs the run's other data: it fails
+      # the run instead, which is the signal that rejections went missing.
+      - name: Check the gate log reached the data branch
+        run: |
+          python scripts/gate_log_archive.py verify _data/gate_decisions \
+            --before "$GATE_LINES_BEFORE" --cycle-log "$CYCLE_LOG"
