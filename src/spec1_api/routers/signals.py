@@ -125,6 +125,19 @@ def list_signals(
     return {"total": total, "limit": limit, "offset": offset, "items": page}
 
 
+@router.get("/latest")
+def signals_latest(
+    intel_store: IntelStoreDep,
+    limit: int = Query(20, ge=1, le=100),
+) -> list[dict]:
+    """Return the last N intelligence-store records that carry a signal_id.
+
+    Moved from the removed legacy ``spec1_core.api`` app (same path and shape).
+    """
+    records = [r for r in intel_store.read_all() if "signal_id" in r]
+    return records[-limit:]
+
+
 @router.post("/ingest", status_code=202)
 def ingest_signal(
     payload: SignalIngestRequest,

@@ -2,30 +2,29 @@
 # @module:   main
 # @loc:      gh_main
 # @status:   stable
-# @depends:  NONE
+# @depends:  spec1_api
 
-"""SPEC-1 entry point.
+"""SPEC-1 entry point — serves the canonical ``spec1_api`` app.
 
 Usage:
     python -m spec1_core.main
+
+Same as ``python -m spec1_api.main``, except that it loads ``.env`` first.
+The legacy ``spec1_core.api`` app it used to serve was removed (CLS-1000
+audit F-04/F-05); its unique routes now live in ``spec1_api``.
 """
 
 from __future__ import annotations
 
 from dotenv import load_dotenv
-load_dotenv(encoding="utf-8-sig")  # utf-8-sig strips PowerShell BOM if present
-
-import uvicorn
 
 
 def main() -> None:
-    uvicorn.run(
-        "spec1_core.api.app:app",
-        host="0.0.0.0",
-        port=8000,
-        reload=False,
-        log_level="info",
-    )
+    load_dotenv(encoding="utf-8-sig")  # utf-8-sig strips PowerShell BOM if present
+
+    from spec1_api.main import run
+
+    run()
 
 
 if __name__ == "__main__":

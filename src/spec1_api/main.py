@@ -26,13 +26,14 @@ from fastapi.staticfiles import StaticFiles
 
 from spec1_api import __version__
 from spec1_api import metrics as _metrics
-from spec1_api.auth import ApiKeyMiddleware
+from spec1_api.auth import ApiKeyMiddleware, BindAuthError, check_bind_auth
 from spec1_api.routers import (
     adapters,
     brief,
     calibration,
     congress_brief,
     cycle,
+    engine,
     fara,
     health,
     intel,
@@ -97,9 +98,18 @@ def _political_web_enabled() -> bool:
     return _env_flag("SPEC1_POLITICAL_WEB", "SPEC1_POLITICAL_WEB_ENABLED")
 
 
+def _api_host() -> str:
+    return os.environ.get("SPEC1_API_HOST", "127.0.0.1").strip() or "127.0.0.1"
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Application lifespan — start/stop scheduler."""
+    """Application lifespan — refuse an open off-loopback bind, then start/stop scheduler.
+
+    Also covers ``uvicorn spec1_api.main:app`` run directly, as long as
+    SPEC1_API_HOST names the host (the Docker image sets it).
+    """
+    check_bind_auth(_api_host())
     start_scheduler()
     maybe_run_on_start()
     yield
@@ -180,6 +190,7 @@ def create_app() -> FastAPI:
 
     _V1 = "/api/v1"
     app.include_router(health.router)        # GET /health  (no prefix — public)
+    app.include_router(health.router, prefix=_V1)  # GET /api/v1/health (legacy path — public)
     app.include_router(metrics.router)       # GET /metrics (no prefix — public)
     app.include_router(signals.router, prefix=_V1)
     app.include_router(intel.router, prefix=_V1)
@@ -198,6 +209,7 @@ def create_app() -> FastAPI:
     app.include_router(runs.router, prefix=_V1)
     app.include_router(legislative_desk.router, prefix=_V1)
     app.include_router(narrative_desk.router, prefix=_V1)
+    app.include_router(engine.router, prefix=_V1)   # /intelligence/latest, /kill (from spec1_core.api)
 
     @app.get("/desk/legislative", include_in_schema=False)
     @app.get("/desk/legislative/", include_in_schema=False)
@@ -244,9 +256,25 @@ def create_app() -> FastAPI:
 app = create_app()
 
 
-if __name__ == "__main__":
+def run() -> None:
+    """Serve the API on SPEC1_API_HOST:SPEC1_API_PORT (default 127.0.0.1:8000).
+
+    Exits with status 2 before binding when the host is not loopback and
+    SPEC1_API_KEY is not set.
+    """
+    import sys
+
     import uvicorn
 
-    host = os.environ.get("SPEC1_API_HOST", "127.0.0.1")
+    host = _api_host()
+    try:
+        check_bind_auth(host)
+    except BindAuthError as exc:
+        print(f"spec1_api: refusing to start: {exc}", file=sys.stderr)
+        raise SystemExit(2) from None
     port = int(os.environ.get("SPEC1_API_PORT", "8000"))
     uvicorn.run("spec1_api.main:app", host=host, port=port, reload=False)
+
+
+if __name__ == "__main__":
+    run()
