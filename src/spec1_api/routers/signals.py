@@ -88,7 +88,7 @@ def _run_llm_pipeline(record: dict, store: JsonlStore, run_id: str) -> None:
             logger.debug("gated out: %s", sid)
             return
 
-        investigation = generate_investigation(signal, parsed, opportunity)
+        investigation = generate_investigation(opportunity, signal, parsed)
         outcome = verify_investigation(investigation)
         intel_record = analyze(opportunity, investigation, outcome, signal)
 
