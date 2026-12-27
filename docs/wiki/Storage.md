@@ -48,7 +48,18 @@ PYTHONPATH=src python -m spec1_core.tools.backfill_jsonl_to_db --jsonl spec1_int
 ```
 
 Also in `spec1_core/tools/`: `dedup_store.py` and `export_record_pack.py`. In `scripts/`:
-`restore_stores.py`, `backfill_tier3_stamps.py`, `harvest_index.py`.
+`restore_from_data_branch.py`, `backfill_tier3_stamps.py`, `harvest_index.py`, and the
+historical `restore_stores.py`.
+
+To get the stores back from the data branch, run `git fetch origin data`, then
+`python scripts/restore_from_data_branch.py`. It writes `spec1_intelligence.jsonl` and
+`spec1.db` into a new `restored_<UTC time>/` directory (or `--out-dir`), checks that the
+JSONL parses and the database passes `PRAGMA integrity_check`, and prints the counts. It
+refuses if a target exists, or if the output directory is the repo root, so it never
+replaces a live store. Moving a restored store into service is a separate step:
+stop the writer, move the live file aside, then move the restored one in.
+`restore_stores.py` was a one-time recovery from git history. It now refuses to run when
+either store exists.
 
 ## [The data Branch]
 
