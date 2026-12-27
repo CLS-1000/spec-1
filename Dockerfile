@@ -1,6 +1,7 @@
 # SPEC-1 Intelligence Engine — production image
 # Build:  docker build -t spec-1 .
-# Run:    docker run --rm -p 8000:8000 -e ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY spec-1
+# Run:    docker run --rm -p 8000:8000 -e SPEC1_API_KEY=$SPEC1_API_KEY \
+#             -e ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY spec-1
 
 FROM python:3.11-slim-bookworm AS builder
 
