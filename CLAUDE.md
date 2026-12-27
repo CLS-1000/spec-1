@@ -51,11 +51,10 @@ spec-1/
 │   │   │   ├── publication_generator.py # ReportLab PDF (Psyche-Ops Issue layout)
 │   │   │   ├── run_psyop.py             # Score intel records for psyop patterns
 │   │   │   └── backfill_jsonl_to_db.py  # Migrate JSONL → SQLite
-│   │   ├── api/                     # Internal FastAPI sub-app (legacy mount /api/v1)
 │   │   ├── app/cycle.py             # `python -m spec1_core.app.cycle` — one-shot cycle;
 │   │   │                            # --desk {standard,legislative}, --triage-only
 │   │   ├── app/legislative_desk.py  # run_legislative_desk() — the --desk legislative cycle
-│   │   └── main.py                  # `python -m spec1_core.main` — uvicorn entry point
+│   │   └── main.py                  # `python -m spec1_core.main` — loads .env, runs spec1_api
 │   │
 │   ├── cls_osint/               # Extended OSINT adapters
 │   │   ├── schemas.py           # OSINTRecord, FaraRecord, CongressRecord, NarrativeRecord
@@ -152,7 +151,7 @@ spec-1/
 │   │
 │   ├── spec1_api/               # FastAPI application (canonical HTTP surface)
 │   │   ├── main.py              # App factory + lifespan + CORS + auth middleware + metrics middleware
-│   │   ├── auth.py              # ApiKeyMiddleware (opt-in via SPEC1_API_KEY)
+│   │   ├── auth.py              # ApiKeyMiddleware + check_bind_auth (key required off loopback)
 │   │   ├── scheduler.py         # APScheduler daily cycle
 │   │   ├── webhooks.py          # cycle.completed webhook delivery (HMAC-SHA256 signing)
 │   │   ├── metrics.py           # Prometheus-format request metrics
@@ -166,7 +165,7 @@ spec-1/
 │   │       ├── signals.py       # GET /api/v1/signals
 │   │       ├── intel.py         # GET /api/v1/intel
 │   │       ├── leads.py         # GET/POST /api/v1/leads
-│   │       ├── brief.py         # GET /api/v1/brief
+│   │       ├── brief.py         # GET /api/v1/brief, /brief/daily/..., /brief/prompts/latest
 │   │       ├── psyop.py         # GET /api/v1/psyop
 │   │       ├── fara.py          # GET /api/v1/fara
 │   │       ├── verdicts.py      # GET/POST /api/v1/verdicts
@@ -479,13 +478,19 @@ Operator tools (added later):
 
 ## API Authentication
 
-API key auth is **opt-in**. Set `SPEC1_API_KEY` to enable it.
-When enabled, all endpoints except `/health`, `/metrics`, `/`, `/docs`, `/redoc`, `/openapi.json`
-require one of:
+Set `SPEC1_API_KEY` to require a key. When it is set, all endpoints except `/health`,
+`/api/v1/health`, `/metrics`, `/`, `/docs`, `/redoc`, `/openapi.json` require one of:
 - Header: `X-API-Key: <key>`
 - Query param: `?api_key=<key>`
 
-When `SPEC1_API_KEY` is unset, the API is fully open (self-hosted / local mode).
+Keys are compared in constant time (`secrets.compare_digest`).
+
+An unset key is allowed **only on a loopback bind** (`127.0.0.0/8`, `::1`, `localhost`); the
+API then starts open and logs a warning. On any other host (`0.0.0.0`, `::`, a LAN address, a
+hostname) `spec1_api.auth.check_bind_auth` refuses to start: `python -m spec1_api.main` and
+`python -m spec1_core.main` exit 2 before binding, and the app lifespan fails startup when
+`SPEC1_API_HOST` names a non-loopback host. The Docker image binds `0.0.0.0`, so
+`docker run` needs `-e SPEC1_API_KEY=...`.
 
 ## Environment Variables
 
@@ -525,10 +530,10 @@ OPENSTATES_API_KEY=                                # other states; without it Or
 SPEC1_LEG_JUD_PATH=leg_jud_briefs.jsonl            # rule-based desk view store
 
 # API Server
-SPEC1_API_HOST=0.0.0.0
+SPEC1_API_HOST=127.0.0.1                           # non-loopback needs SPEC1_API_KEY
 SPEC1_API_PORT=8000
 
-# Authentication (leave unset for open access)
+# Authentication (required off loopback; unset = open, loopback only)
 SPEC1_API_KEY=
 
 # Webhooks (comma-separated HTTPS URLs; fires cycle.completed)

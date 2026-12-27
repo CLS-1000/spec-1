@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import os
-
 from fastapi import FastAPI
 
 from cls_congress.api.router import router
@@ -19,10 +17,3 @@ def create_app(api_prefix: str = "/api/v1") -> FastAPI:
 
 app = create_app()
 
-
-if __name__ == "__main__":
-    import uvicorn
-
-    host = os.environ.get("SPEC1_API_HOST", "127.0.0.1")
-    port = int(os.environ.get("SPEC1_API_PORT", "8000"))
-    uvicorn.run("cls_congress.api.main:app", host=host, port=port, reload=False)

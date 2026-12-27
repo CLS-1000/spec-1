@@ -146,6 +146,14 @@ def test_only_one_fastapi_app_outside_cls_congress():
     assert hits == ["spec1_api/main.py"]
 
 
+
+def test_cls_congress_api_has_no_serve_entry_point():
+    """cls_congress.api only builds an app (create_app); it never binds a port itself."""
+    for path in (SRC / "cls_congress" / "api").glob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        assert "__main__" not in text, path.name
+        assert "uvicorn.run" not in text, path.name
+
 # ── Every non-public route is closed without the key ──────────────────────────
 
 # Routes that were unique to the legacy spec1_core.api app and now live in spec1_api.
