@@ -23,6 +23,8 @@ LABEL org.opencontainers.image.title="SPEC-1 Intelligence Engine" \
       org.opencontainers.image.source="https://github.com/mjlak1000/spec-1" \
       org.opencontainers.image.licenses="Proprietary"
 
+# The container listens on all interfaces so the port can be published, so it
+# refuses to start without SPEC1_API_KEY (pass it with -e or --env-file).
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     SPEC1_API_HOST=0.0.0.0 \

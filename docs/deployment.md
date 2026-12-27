@@ -118,7 +118,8 @@ sudo journalctl -u spec1 -f
 | `SPEC1_PSYOP_PATH` | `psyop_scores.jsonl` | PsyOp scores JSONL |
 | `SPEC1_BRIEFS_PATH` | `world_briefs.jsonl` | Brief index JSONL |
 | `SPEC1_BRIEFS_DIR` | `briefs` | Brief Markdown directory |
-| `SPEC1_API_HOST` | `127.0.0.1` | API bind host (`0.0.0.0` for Docker) |
+| `SPEC1_API_HOST` | `127.0.0.1` | API bind host (`0.0.0.0` for Docker). A non-loopback host needs `SPEC1_API_KEY`: without it the API exits 2 before binding |
+| `SPEC1_API_KEY` | _(unset)_ | API key for every non-public route; may be unset only on a loopback host |
 | `SPEC1_API_PORT` | `8000` | API bind port |
 | `SPEC1_CRON_HOUR` | `6` | Hour for scheduled daily cycle |
 | `SPEC1_CRON_MINUTE` | `0` | Minute for scheduled daily cycle |
@@ -194,7 +195,7 @@ Log output goes to stdout/stderr. In systemd environments, use `journalctl -u sp
 
 1. Connect your fork of `mjlak1000/spec-1`
 2. Set start command: `python -m spec1_api.main`
-3. Set `SPEC1_API_HOST=0.0.0.0` and all required env vars
+3. Set `SPEC1_API_HOST=0.0.0.0`, `SPEC1_API_KEY` and all required env vars
 4. Attach a persistent volume for JSONL/SQLite files (mount at `/app/data`)
 
 ### AWS Lambda (thin API only)
@@ -209,6 +210,7 @@ docker build -t spec-1 .
 docker run -d -p 8000:8000 \
   -e ANTHROPIC_API_KEY=$KEY \
   -e SPEC1_API_HOST=0.0.0.0 \
+  -e SPEC1_API_KEY=$SPEC1_API_KEY \
   -v /persistent/path:/app/data \
   spec-1
 ```

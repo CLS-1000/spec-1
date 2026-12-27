@@ -8,6 +8,10 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- **The API refuses to listen off-loopback without a key (CLS-1000 audit F-04/F-05).** With `SPEC1_API_KEY` unset, `python -m spec1_api.main` and `python -m spec1_core.main` exit 2 with a message when `SPEC1_API_HOST` is not loopback, and the app's startup fails the same way when run under `uvicorn` with that host. On loopback they start and log a warning. `.env.example` now defaults to `127.0.0.1`. The Docker image (which listens on `0.0.0.0`) needs `-e SPEC1_API_KEY=...`. The key is compared in constant time.
+- **One API app.** The legacy `spec1_core.api` app, which never checked the key, is removed. `python -m spec1_core.main` now serves `spec1_api` (after loading `.env`). Its unique routes moved, same paths and shapes, now behind the key: `GET /api/v1/signals/latest`, `GET /api/v1/intelligence/latest`, `GET /api/v1/brief/prompts/latest`, `POST|DELETE /api/v1/kill`, and a public `GET /api/v1/health`. `/kill` now halts the canonical scheduler. The daily markdown brief it served at `/api/v1/brief/latest|index|{date}` moved to `/api/v1/brief/daily/latest|index|{date}`, because in `spec1_api` those paths serve the world brief store. On that entry point `/api/v1/cycle/run` runs the cycle in the request instead of a thread, and the 07:00 congressional scheduled job is gone.
+
 ### Changed
 - **The daily run also runs the other lanes.** `run-cycle.yml` runs them after the cycle and commits `data/lanes/` to the `data` branch. A lane that fails shows as a warning and never stops the commit. Congress gets individual trades only with `QUIVER_API_KEY` as a repo secret, or when Capitol Trades answers.
 - **Standing roundup pages are held back.** USNI's trackers and Western Pacific Pulse, Small Wars Journal's daily link list, Just Security's Early Edition and UN News' World News in Brief hit many novelty terms and outscored real stories. They are matched by source and title (`signal/roundups.py`), logged in the gate decisions as `roundup`, and not stored. The four gates and their thresholds are unchanged.

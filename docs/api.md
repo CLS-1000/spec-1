@@ -266,7 +266,8 @@ Returns the status and result of the last cycle run.
 | `ANTHROPIC_API_KEY` | — | Required for verification and briefing |
 | `SPEC1_STORE_PATH` | `spec1_intelligence.jsonl` | Intelligence record store |
 | `SPEC1_DB_PATH` | `spec1.db` | SQLite database path |
-| `SPEC1_API_HOST` | `0.0.0.0` | API bind address |
+| `SPEC1_API_HOST` | `127.0.0.1` | API bind address. Any non-loopback host needs `SPEC1_API_KEY`, or the API exits 2 before binding |
+| `SPEC1_API_KEY` | _(unset)_ | API key for every non-public route (`X-API-Key` header or `?api_key=`); unset only on loopback |
 | `SPEC1_API_PORT` | `8000` | API port |
 | `SPEC1_CRON_HOUR` | `6` | Scheduled cycle hour (24h) |
 | `SPEC1_CRON_MINUTE` | `0` | Scheduled cycle minute |

@@ -529,23 +529,21 @@ def test_write_brief_prompts_latest_overwritten_each_run(tmp_path):
 
 # ─── API routes — brief endpoints ─────────────────────────────────────────────
 
-@pytest.fixture(scope="module")
-def api_client():
-    with patch("spec1_core.api.app.build_scheduler") as mock_build, \
-         patch("spec1_core.api.app.maybe_run_on_start"):
-        mock_sched = MagicMock()
-        mock_sched.running = True
-        mock_build.return_value = mock_sched
-        from spec1_core.api.app import app
-        with TestClient(app) as c:
+# These served by the legacy spec1_core.api app until CLS-1000 F-04/F-05 removed it.
+# They now run against spec1_api; the daily markdown brief moved from
+# /api/v1/brief/latest|index|{date} to /api/v1/brief/daily/... (the old paths serve
+# the world brief store in spec1_api). /api/v1/brief/prompts/latest kept its path.
+
+@pytest.fixture
+def api_client(monkeypatch):
+    monkeypatch.delenv("SPEC1_API_KEY", raising=False)
+    monkeypatch.delenv("SPEC1_API_HOST", raising=False)
+    with patch("spec1_api.main.start_scheduler"), \
+         patch("spec1_api.main.stop_scheduler"), \
+         patch("spec1_api.main.maybe_run_on_start"):
+        from spec1_api.main import create_app
+        with TestClient(create_app()) as c:
             yield c
-
-
-def _patch_briefs_dir(briefs_dir):
-    """Context manager that patches BRIEFS_DIR in both writer and routes modules."""
-    import spec1_core.briefing.writer as _w
-    import spec1_core.api.routes as _r  # noqa: F401 (unused but needed to trigger import)
-    return patch.object(_w, "BRIEFS_DIR", briefs_dir)
 
 
 def test_brief_latest_404_when_no_file(api_client, tmp_path):
@@ -553,7 +551,7 @@ def test_brief_latest_404_when_no_file(api_client, tmp_path):
     empty = tmp_path / "empty_briefs"
     empty.mkdir()
     with patch.object(_w, "BRIEFS_DIR", empty):
-        r = api_client.get("/api/v1/brief/latest")
+        r = api_client.get("/api/v1/brief/daily/latest")
     assert r.status_code == 404
 
 
@@ -568,7 +566,7 @@ def test_brief_latest_200_when_file_exists(api_client, tmp_path):
         encoding="utf-8",
     )
     with patch.object(_w, "BRIEFS_DIR", briefs_dir):
-        r = api_client.get("/api/v1/brief/latest")
+        r = api_client.get("/api/v1/brief/daily/latest")
     assert r.status_code == 200
     data = r.json()
     assert "brief" in data
@@ -586,7 +584,7 @@ def test_brief_latest_returns_run_id(api_client, tmp_path):
         encoding="utf-8",
     )
     with patch.object(_w, "BRIEFS_DIR", briefs_dir):
-        r = api_client.get("/api/v1/brief/latest")
+        r = api_client.get("/api/v1/brief/daily/latest")
     assert r.json()["run_id"] == "run-xyz"
 
 
@@ -595,7 +593,7 @@ def test_brief_by_date_404_missing(api_client, tmp_path):
     briefs_dir = tmp_path / "briefs_date_miss"
     briefs_dir.mkdir()
     with patch.object(_w, "BRIEFS_DIR", briefs_dir):
-        r = api_client.get("/api/v1/brief/2020-01-01")
+        r = api_client.get("/api/v1/brief/daily/2020-01-01")
     assert r.status_code == 404
 
 
@@ -605,7 +603,7 @@ def test_brief_by_date_200_when_exists(api_client, tmp_path):
     briefs_dir.mkdir()
     (briefs_dir / "spec1_brief_2026-04-11.md").write_text(SAMPLE_BRIEF, encoding="utf-8")
     with patch.object(_w, "BRIEFS_DIR", briefs_dir):
-        r = api_client.get("/api/v1/brief/2026-04-11")
+        r = api_client.get("/api/v1/brief/daily/2026-04-11")
     assert r.status_code == 200
     assert r.json()["brief"] == SAMPLE_BRIEF
     assert r.json()["date"] == "2026-04-11"
@@ -616,7 +614,7 @@ def test_brief_index_empty_list_when_no_file(api_client, tmp_path):
     briefs_dir = tmp_path / "briefs_empty_idx"
     briefs_dir.mkdir()
     with patch.object(_w, "BRIEFS_DIR", briefs_dir):
-        r = api_client.get("/api/v1/brief/index")
+        r = api_client.get("/api/v1/brief/daily/index")
     assert r.status_code == 200
     assert r.json() == []
 
@@ -634,7 +632,7 @@ def test_brief_index_returns_newest_first(api_client, tmp_path):
         "\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8"
     )
     with patch.object(_w, "BRIEFS_DIR", briefs_dir):
-        r = api_client.get("/api/v1/brief/index")
+        r = api_client.get("/api/v1/brief/daily/index")
     data = r.json()
     assert data[0]["run_id"] == "run-3"
     assert data[-1]["run_id"] == "run-1"
