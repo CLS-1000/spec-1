@@ -2,8 +2,9 @@
 
 The workflow restores the monthly archives into the workspace log before the
 cycle, archives the log again after it, and fails when the lines added differ
-from the run's gate_decisions_logged count. These tests run that logic on
-throwaway files; they never touch the real workflow or data branch.
+from the run's gate_decisions_logged count. The data branch is public, so the
+archive must hold no links. These tests run that logic on throwaway files; they
+never touch the real workflow or data branch.
 """
 
 from __future__ import annotations
@@ -13,9 +14,13 @@ import importlib.util
 import json
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
+
+from spec1_core.schemas.models import Signal
+from spec1_core.signal.gate_log import build_decision
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "gate_log_archive.py"
@@ -35,7 +40,33 @@ def _decision(n: int, month: str) -> dict:
 
 
 def _write_log(path: Path, records: list[dict]) -> None:
-    path.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+    """Write records the way GateDecisionLog.append does (sorted keys)."""
+    path.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in records), encoding="utf-8")
+
+
+def _full_decision(n: int, month: str, decision: str) -> dict:
+    """A record with every field build_decision writes, link included."""
+    signal = Signal(
+        signal_id=f"sig-{n}", source="nk_news", source_type="rss", text="t",
+        url=f"https://example.com/story-{n}", author="", published_at=datetime.now(timezone.utc),
+        velocity=0.0, engagement=0.0, run_id="run-1", environment="test", metadata={},
+    )
+    passed = decision == "passed"
+    evaluation = {
+        "passed": passed,
+        "failed_gates": [] if passed else ["volume"],
+        "gates": {"volume": {"value": 0.1, "threshold": 0.3, "passed": passed}},
+    }
+    record = build_decision(signal, evaluation, "run-1", opportunity_id="opp-1" if passed else None)
+    return {**record, "logged_at": f"{month}-15T12:00:00+00:00"}
+
+
+def _archived_lines(out: Path) -> list[str]:
+    lines: list[str] = []
+    for path in sorted(out.glob("*.jsonl.gz")):
+        with gzip.open(path, "rt", encoding="utf-8") as handle:
+            lines.extend(handle)
+    return lines
 
 
 def _run(*args: str) -> subprocess.CompletedProcess[str]:
@@ -84,6 +115,92 @@ def test_a_record_without_a_month_goes_to_undated(tmp_path: Path) -> None:
     archive.archive(log, out)
     assert [p.name for p in out.iterdir()] == ["undated.jsonl.gz"]
     assert archive.count(out) == 2
+
+
+def test_archived_lines_hold_only_the_public_fields_and_no_link(tmp_path: Path) -> None:
+    """Passed and blocked alike: the data branch is public, the links are not."""
+    archive = _module()
+    log, out = tmp_path / "gate.jsonl", tmp_path / "gate_decisions"
+    records = [_full_decision(1, "2026-11", "passed"), _full_decision(2, "2026-12", "blocked")]
+    assert all(r["url"].startswith("https://") for r in records)
+    records[1]["added_later"] = "https://example.com/private"
+    _write_log(log, records)
+    before = log.read_bytes()
+
+    assert archive.archive(log, out) == 2
+
+    lines = _archived_lines(out)
+    assert not any("http" in line for line in lines)
+    public = {
+        "run_id", "signal_id", "source", "decision", "failed_gates", "gates",
+        "opportunity_id", "logged_at",
+    }
+    for line, record in zip(lines, records, strict=True):
+        assert json.loads(line) == {key: record[key] for key in public}
+    assert log.read_bytes() == before, "the log inside the run keeps its links"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        b'{"signal_id": "x", "url": "https://example.com/secret"',
+        b'"https://example.com/secret"',
+        b'["https://example.com/secret"]',
+        b'\xff\xfe https://example.com/secret',
+    ],
+    ids=["cut-off", "bare-string", "list", "bad-utf8"],
+)
+def test_an_unreadable_line_is_counted_but_its_text_never_leaks(tmp_path: Path, bad: bytes) -> None:
+    archive = _module()
+    log, out = tmp_path / "gate.jsonl", tmp_path / "gate_decisions"
+    good = json.dumps(_full_decision(1, "2026-12", "blocked")).encode()
+    log.write_bytes(good + b"\n" + bad + b"\n")
+
+    assert archive.archive(log, out) == 2
+
+    assert archive.count(out) == 2
+    assert not any("http" in line or "secret" in line for line in _archived_lines(out))
+    with gzip.open(out / "undated.jsonl.gz", "rt", encoding="utf-8") as handle:
+        assert handle.read() == '{"unreadable": true}\n'
+
+
+def test_verify_passes_with_links_dropped_and_an_unreadable_line(tmp_path: Path) -> None:
+    archive = _module()
+    log, out = tmp_path / "gate.jsonl", tmp_path / "gate_decisions"
+    _write_log(log, [_full_decision(1, "2026-11", "passed")])
+    archive.archive(log, out)
+    before = archive.restore(out, log)
+    with log.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(_full_decision(2, "2026-12", "blocked")) + "\n")
+        handle.write('{"url": "https://example.com/cut\n')
+    assert archive.archive(log, out) == 3
+    cycle_log = tmp_path / "cycle.log"
+    cycle_log.write_text("Run Summary:\n  gate_decisions_logged: 2\n", encoding="utf-8")
+
+    result = _run("verify", str(out), "--before", str(before), "--cycle-log", str(cycle_log))
+
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_restore_then_archive_gives_byte_identical_files(tmp_path: Path) -> None:
+    """Including undated.jsonl.gz: the unreadable marker survives the round trip."""
+    archive = _module()
+    log, out = tmp_path / "gate.jsonl", tmp_path / "gate_decisions"
+    records = [_full_decision(1, "2026-11", "passed"), _full_decision(2, "2026-12", "blocked")]
+    # Keys deliberately unsorted: the archive sorts them itself.
+    log.write_text(
+        "".join(json.dumps(r) + "\n" for r in records) + '{"signal_id": "undated"}\nnot json\n',
+        encoding="utf-8",
+    )
+    archive.archive(log, out)
+    first = {p.name: p.read_bytes() for p in out.iterdir()}
+    assert set(first) == {"2026-11.jsonl.gz", "2026-12.jsonl.gz", "undated.jsonl.gz"}
+
+    restored, again = tmp_path / "restored.jsonl", tmp_path / "again"
+    assert archive.restore(out, restored) == 4
+    assert archive.archive(restored, again) == 4
+
+    assert {p.name: p.read_bytes() for p in again.iterdir()} == first
 
 
 def test_restore_with_no_archive_starts_an_empty_log(tmp_path: Path) -> None:

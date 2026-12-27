@@ -12,9 +12,17 @@ every run started without it and the rejection record was lost. This script:
                                      fail unless the lines in <archive_dir> minus N equal
                                      the run's "gate_decisions_logged" count in FILE
 
-Gzip is written with no name and no timestamp, so a month that gained no lines is
-byte-identical and the data branch commit only touches the months a run wrote to.
-Stdlib only.
+Links are left out. The data branch is public, and links to rejected items must not
+be, so ``archive`` writes only the fields in PUBLIC_FIELDS, for passed and blocked
+lines alike. It is an allowlist: a field added to the log later stays private until
+it is listed here. A line that can't be parsed could hold a link too, so its text is
+never copied; {"unreadable": true} goes to undated.jsonl.gz in its place and the
+line count still matches. The log inside the run keeps its links until the run ends;
+lines restored from the archive have none.
+
+Lines are written with sorted keys, and gzip with no name and no timestamp, so a
+month that gained no lines is byte-identical and the data branch commit only touches
+the months a run wrote to. Stdlib only.
 """
 
 from __future__ import annotations
@@ -28,15 +36,29 @@ import sys
 from pathlib import Path
 
 UNDATED = "undated"
+UNREADABLE = {"unreadable": True}
+# The only fields that reach the public data branch. "url" is left out on purpose.
+PUBLIC_FIELDS = frozenset({
+    "run_id", "signal_id", "source", "decision", "failed_gates", "gates",
+    "opportunity_id", "logged_at",
+})
 _MONTH = re.compile(r"^\d{4}-\d{2}")
 _COUNT = re.compile(r"^\s*gate_decisions_logged:\s*(\d+)\s*$", re.MULTILINE)
 
 
-def _month(line: str) -> str:
+def _public(line: str) -> dict:
+    """The part of a log line that may be public; UNREADABLE if it isn't a record."""
     try:
-        stamp = json.loads(line).get("logged_at")
-    except (ValueError, AttributeError):
-        return UNDATED
+        record = json.loads(line)
+    except ValueError:
+        return UNREADABLE
+    if not isinstance(record, dict) or record == UNREADABLE:
+        return UNREADABLE
+    return {key: value for key, value in record.items() if key in PUBLIC_FIELDS}
+
+
+def _month(record: dict) -> str:
+    stamp = record.get("logged_at")
     if isinstance(stamp, str) and _MONTH.match(stamp):
         return stamp[:7]
     return UNDATED
@@ -79,14 +101,16 @@ def _write_gzip(path: Path, lines: list[str]) -> None:
 
 
 def archive(log: Path, archive_dir: Path) -> int:
-    """Write the log's lines into one gzip file per month; return how many."""
+    """Write the public part of each log line into one gzip file per month; return how many."""
     months: dict[str, list[str]] = {}
     if log.is_file():
-        with log.open(encoding="utf-8") as handle:
+        # errors="replace": a bad byte must not stop the run's data from being committed.
+        with log.open(encoding="utf-8", errors="replace") as handle:
             for line in handle:
                 if line.strip():
-                    line = line if line.endswith("\n") else line + "\n"
-                    months.setdefault(_month(line), []).append(line)
+                    record = _public(line)
+                    months.setdefault(_month(record), []).append(
+                        json.dumps(record, sort_keys=True) + "\n")
     archive_dir.mkdir(parents=True, exist_ok=True)
     for month, lines in months.items():
         _write_gzip(archive_dir / f"{month}.jsonl.gz", lines)
