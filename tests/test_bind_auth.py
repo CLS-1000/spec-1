@@ -134,8 +134,9 @@ def test_legacy_spec1_core_api_package_is_gone():
 def test_only_one_fastapi_app_outside_cls_congress():
     """spec1_api is the only FastAPI() app in the spec-1 pipeline packages.
 
-    cls_congress.api builds its own app for the separate Congress Brief product;
-    it is out of scope for F-04/F-05 and excluded here on purpose.
+    cls_congress.api builds its own app for the separate Congress Brief product, so
+    it is excluded here; it carries the same bind check and key middleware
+    (tests/test_congress_api_auth.py).
     """
     hits = []
     for path in SRC.rglob("*.py"):
