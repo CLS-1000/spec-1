@@ -8,8 +8,8 @@
 
 from __future__ import annotations
 
-import re
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -84,6 +84,9 @@ SAMPLE_BRIEF = "\n".join([
     "### Signal Notes",
     "Collection quality was acceptable today.",
 ])
+
+SAMPLE_BRIEF_NO_LEADS = re.sub(
+    r"### Story Leads.*?(?=### Watch List)", "", SAMPLE_BRIEF, flags=re.S)
 
 
 def make_record(
@@ -491,7 +494,7 @@ def test_write_brief_uses_prompt_payload_when_brief_has_no_prompt_blocks(tmp_pat
     writer.BRIEFS_DIR = tmp_path / "briefs"
     payload = "## SYSTEM PROMPT\n\nsystem text\n\n## USER PROMPT\n\nuser text"
     try:
-        writer.write_brief(SAMPLE_BRIEF, "run-001", "2026-04-11T06:00:00+00:00", payload)
+        writer.write_brief(SAMPLE_BRIEF_NO_LEADS, "run-001", "2026-04-11T06:00:00+00:00", payload)
         content = (writer.BRIEFS_DIR / "spec1_prompts_latest.md").read_text(encoding="utf-8")
         assert "SPEC-1 Investigation Prompts" in content
         assert "## Prompt Payload" in content
@@ -506,7 +509,7 @@ def test_write_brief_ignores_whitespace_prompt_payload_when_brief_has_no_prompt_
     original_dir = writer.BRIEFS_DIR
     writer.BRIEFS_DIR = tmp_path / "briefs"
     try:
-        writer.write_brief(SAMPLE_BRIEF, "run-001", "2026-04-11T06:00:00+00:00", "   \n\t  ")
+        writer.write_brief(SAMPLE_BRIEF_NO_LEADS, "run-001", "2026-04-11T06:00:00+00:00", "   \n\t  ")
         content = (writer.BRIEFS_DIR / "spec1_prompts_latest.md").read_text(encoding="utf-8")
         assert "## Prompt Payload" not in content
         assert "No Claude investigation prompts" in content
@@ -769,7 +772,7 @@ SAMPLE_BRIEF_WITH_PROMPTS = "\n".join([
 
 def test_extract_prompts_empty_when_no_blocks():
     from spec1_core.briefing.writer import _extract_prompts
-    result = _extract_prompts(SAMPLE_BRIEF)
+    result = _extract_prompts(SAMPLE_BRIEF_NO_LEADS)
     assert result == []
 
 
@@ -850,7 +853,7 @@ def test_write_brief_prompts_doc_no_blocks_placeholder(tmp_path):
     original_dir = writer.BRIEFS_DIR
     writer.BRIEFS_DIR = tmp_path / "briefs"
     try:
-        writer.write_brief(SAMPLE_BRIEF, "run-001", "2026-04-12T06:00:00+00:00")
+        writer.write_brief(SAMPLE_BRIEF_NO_LEADS, "run-001", "2026-04-12T06:00:00+00:00")
         content = (writer.BRIEFS_DIR / "spec1_prompts_latest.md").read_text(encoding="utf-8")
         assert "No Claude investigation prompts" in content
     finally:
@@ -1142,17 +1145,10 @@ def _write(tmp_path, brief):
         writer.BRIEFS_DIR = original_dir
 
 
-def test_write_brief_includes_pdf_instructions(tmp_path):
+def test_write_brief_adds_no_pdf_instructions(tmp_path):
     content = _write(tmp_path, SAMPLE_BRIEF)
-    assert "### PDF Conversion" in content
-    assert "pandoc briefs/spec1_brief_2026-04-11.md -o briefs/spec1_brief_2026-04-11.pdf --pdf-engine=xelatex" in content
-    assert "weasyprint" in content and "wkhtmltopdf" in content
-
-
-def test_write_brief_pdf_instructions_not_duplicated(tmp_path):
-    first = _write(tmp_path, SAMPLE_BRIEF)
-    second = _write(tmp_path, first)
-    assert second.count("### PDF Conversion") == 1
+    assert content == SAMPLE_BRIEF
+    assert "PDF Conversion" not in content and "pandoc" not in content
 
 
 def test_write_brief_strips_communication_placeholders(tmp_path):

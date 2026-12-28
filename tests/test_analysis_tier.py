@@ -315,9 +315,18 @@ def test_rule_only_brief_with_verified_sidecar_is_blocked(tmp_path):
     assert why and "0 words of content" in why
 
 
+# Briefs written before 2026-12-28 end with this footer.
+_OLD_PDF_FOOTER = (
+    f"\n\n---\n\n{writer.PDF_INSTRUCTIONS_HEADING}\n\nThis brief is Markdown. To produce a PDF:\n\n"
+    "1. Pandoc (recommended):\n\n   ```\n   pandoc briefs/spec1_brief_2026-10-26.md "
+    "-o briefs/spec1_brief_2026-10-26.pdf --pdf-engine=xelatex\n   ```\n\n"
+    "2. HTML export, then PDF (weasyprint or wkhtmltopdf)\n\n3. SPEC-1 built-in renderer\n"
+)
+
+
 def test_rule_only_brief_with_pdf_footer_is_blocked(tmp_path):
-    # write_brief appends the PDF-conversion footer; its boilerplate must not clear the floor.
-    text = "━" * 62 + writer._pdf_instructions("spec1_brief_2026-10-26.md")
+    # An older brief's footer is boilerplate and must not clear the floor.
+    text = "━" * 62 + _OLD_PDF_FOOTER
     assert len(text.split()) > 30
     assert writer.brief_content_words(text) == 0
     brief = _labelled(tmp_path, text, {ANALYSIS_TIER_LLM_VERIFIED: 14})
@@ -334,7 +343,7 @@ def test_brief_just_under_floor_is_blocked_and_at_floor_passes(tmp_path):
 
 
 def test_normal_brief_with_footer_passes(tmp_path):
-    text = f"# World State Brief\n\n{_BODY}" + writer._pdf_instructions("spec1_brief_2026-10-26.md")
+    text = f"# World State Brief\n\n{_BODY}" + _OLD_PDF_FOOTER
     assert writer.publish_block_reason(_labelled(tmp_path, text, {ANALYSIS_TIER_LLM_VERIFIED: 3})) is None
 
 

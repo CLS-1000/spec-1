@@ -176,7 +176,7 @@ def desk_records(
 
 
 def _strip_pdf_instructions(markdown: str) -> str:
-    """Drop the '### PDF Conversion' footer the writer appends to every brief."""
+    """Drop the '### PDF Conversion' footer that briefs written before 2026-12-28 end with."""
     from spec1_core.briefing.writer import PDF_INSTRUCTIONS_HEADING
     idx = markdown.find(PDF_INSTRUCTIONS_HEADING)
     if idx < 0:

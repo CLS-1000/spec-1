@@ -349,6 +349,12 @@ def _derive_domain_scores(cycle_stats: dict) -> dict:
     }
 
 
+def next_issue_number(output_dir: str = 'generated/briefs') -> int:
+    """One more than the highest issue number among the PDFs in *output_dir*."""
+    numbers = (_ISSUE_RE.search(p.stem) for p in Path(output_dir).glob('spec1_issue_*.pdf'))
+    return max((int(m.group(1)) for m in numbers if m), default=0) + 1
+
+
 def generate_publication(
     records: list,
     brief_text: str,
@@ -376,13 +382,7 @@ def generate_publication(
     file_date = run_date.strftime('%Y-%m-%d')
 
     if issue_number is None:
-        existing = list(Path(output_dir).glob('spec1_issue_*.pdf'))
-        max_n = 0
-        for p in existing:
-            m = _ISSUE_RE.search(p.stem)
-            if m:
-                max_n = max(max_n, int(m.group(1)))
-        issue_number = max_n + 1
+        issue_number = next_issue_number(output_dir)
 
     # Bump issue number until we find a path that doesn't exist (never overwrites).
     for _ in range(10_000):

@@ -6,6 +6,8 @@ import pytest
 
 from spec1_core.briefing import generator
 from spec1_core.briefing.generator import build_brief_prompts, generate_brief, handoff_doc
+from spec1_core.briefing.writer import _extract_prompts
+from spec1_core.tools.publication_generator import next_issue_number
 from spec1_labels import BRIEF_RULE_FALLBACK_NOTE
 
 RECORDS = [
@@ -118,3 +120,84 @@ def test_model_brief_is_returned_as_written(monkeypatch):
     brief, _ = generate_brief(RECORDS, stats)
     assert brief == tangible and stats["brief_backend"] == "local"
     assert seen["system"].startswith("# SYSTEM PROMPT: TANGIBLE")
+
+
+# ─── Story leads reach the prompts file ──────────────────────────────────────
+
+TANGIBLE_LEADS = """## STORY LEADS
+
+- **LEAD:** First lead title
+  - **Signal:** source_a
+  - **The Question:** What is the record?
+  - **Who to Call / Request:** Records office
+
+  - **Window & Confidence:** 72 hours, medium
+- **LEAD:** Second lead title
+  - **The Question:** Who signed it?
+
+*Lanes with nothing new are omitted.*
+
+---
+
+## NOTES
+Not part of a lead.
+"""
+
+
+def test_each_lead_block_becomes_one_prompt_with_its_own_words():
+    first, second = _extract_prompts(TANGIBLE_LEADS)
+    assert first.splitlines() == [
+        "> **CLAUDE PROMPT:**",
+        "> - **LEAD:** First lead title",
+        ">   - **Signal:** source_a",
+        ">   - **The Question:** What is the record?",
+        ">   - **Who to Call / Request:** Records office",
+        ">",
+        ">   - **Window & Confidence:** 72 hours, medium",
+    ]
+    assert second.endswith(">   - **The Question:** Who signed it?")
+
+
+@pytest.mark.parametrize("opening", [
+    "**LEAD: Title**", "**LEAD:** Title", "### LEAD: Title", "**LEAD 1:** Title", "1. **LEAD** — Title",
+])
+def test_lead_openings_a_model_may_write(opening):
+    blocks = _extract_prompts(f"{opening}\n\n**The Question:** Why?\n\nOrdinary closing text.")
+    assert len(blocks) == 1
+    assert "Why?" in blocks[0] and "closing" not in blocks[0]
+
+
+@pytest.mark.parametrize("text", [
+    "NO STORY LEADS THIS CYCLE", "The LEAD: not at the start of a line", "LEADERSHIP: changes", "```\nLEAD: sample\n```",
+])
+def test_text_that_is_not_a_lead(text):
+    assert _extract_prompts(text) == []
+
+
+def test_older_claude_prompt_blocks_win_over_their_lead():
+    brief = "**LEAD: Title**\nSignal: a\n\n> **CLAUDE PROMPT:**\n> \"Look into it.\"\n"
+    assert _extract_prompts(brief) == ['> **CLAUDE PROMPT:**\n> "Look into it."']
+
+
+# ─── The masthead and the PDF carry the same issue number ────────────────────
+
+def test_next_issue_number_follows_the_highest_pdf(tmp_path):
+    assert next_issue_number(str(tmp_path / "missing")) == 1
+    for name in ("spec1_issue_009_2026-01-01.pdf", "spec1_issue_1456_2026-12-28.pdf", "notes.pdf"):
+        (tmp_path / name).touch()
+    assert next_issue_number(str(tmp_path)) == 1457
+
+
+def test_cycle_gives_the_brief_and_the_pdf_one_issue_number(tmp_path, monkeypatch):
+    from spec1_core.app.cycle import run_cycle
+    prompts = []
+
+    def _brief(records, stats, **_):
+        prompts.append(build_brief_prompts(RECORDS, stats)[1])
+        return "brief text", ""
+
+    monkeypatch.setattr("spec1_core.briefing.generator.generate_brief", _brief)
+    monkeypatch.setattr("spec1_core.tools.publication_generator.next_issue_number", lambda *_: 1457)
+    stats = run_cycle(store_path=tmp_path / "s.jsonl", feeds={}, verbose=False)
+    assert "ISSUE 1457 · RUN" in prompts[0]
+    assert "spec1_issue_1457_" in stats["publication_path"]

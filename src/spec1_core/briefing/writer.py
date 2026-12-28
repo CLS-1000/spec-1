@@ -31,10 +31,12 @@ logger = logging.getLogger(__name__)
 BRIEFS_DIR = Path("briefs")
 _lock = threading.Lock()
 
+# Briefs written before 2026-12-28 end with a section under this heading. It is
+# no longer added; readers still use the heading to drop it from older files.
 PDF_INSTRUCTIONS_HEADING = "### PDF Conversion"
 
 # Content floor for a brief, in words, counted by brief_content_words() (the
-# PDF-conversion footer and symbol-only tokens such as ``━━━`` rules are not
+# old PDF-conversion footer and symbol-only tokens such as ``━━━`` rules are not
 # counted). A model reply below this is treated as a failed generation, and the
 # publish guard refuses a brief below it whatever its sidecar says.
 # run-fe8f2b8df1af (2026-10-26): qwen2.5:3b returned 62 ``━`` characters and it
@@ -45,6 +47,10 @@ _WORD_RE = re.compile(r"\w")
 
 _PLACEHOLDER_RE = re.compile(r"\{[A-Za-z_][A-Za-z0-9_ /\-]*\}")
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
+# "- **LEAD:** Title", "**LEAD: Title**", "### LEAD 2: Title"
+_LEAD_RE = re.compile(r"^\s*(?:(?:[-*+]|\d+[.)]|#{1,6})\s+)?\*{0,2}LEAD(?:\s+\d+)?\s*\*{0,2}\s*[:—–]")
+_LEAD_FIELD_RE = re.compile(r"^(?:\s+\S|(?:[-*+]|\d+[.)])\s|\*\*|>)")
+_RULE_RE = re.compile(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$")
 
 
 def _strip_unresolved_placeholders(brief: str) -> str:
@@ -85,7 +91,7 @@ def _strip_unresolved_placeholders(brief: str) -> str:
 def brief_content_words(text: str) -> int:
     """Words of actual content in *text*.
 
-    Drops everything from the PDF-conversion footer on, and counts only tokens
+    Drops everything from the old PDF-conversion footer on, and counts only tokens
     with at least one letter or digit, so rules, bullets and box-drawing
     characters do not count.
     """
@@ -93,36 +99,9 @@ def brief_content_words(text: str) -> int:
     return sum(1 for tok in body.split() if _WORD_RE.search(tok))
 
 
-def _pdf_instructions(md_name: str) -> str:
-    """Footer explaining how to convert the brief to PDF."""
-    stem = md_name[:-3] if md_name.endswith(".md") else md_name
-    return (
-        f"\n\n---\n\n{PDF_INSTRUCTIONS_HEADING}\n\n"
-        "This brief is Markdown. To produce a PDF:\n\n"
-        "1. Pandoc (recommended):\n\n"
-        "   ```\n"
-        f"   pandoc briefs/{md_name} -o briefs/{stem}.pdf --pdf-engine=xelatex\n"
-        "   ```\n\n"
-        "2. HTML export, then PDF (weasyprint or wkhtmltopdf):\n\n"
-        "   ```\n"
-        f"   pandoc briefs/{md_name} -s -o briefs/{stem}.html\n"
-        f"   weasyprint briefs/{stem}.html briefs/{stem}.pdf\n"
-        f"   wkhtmltopdf briefs/{stem}.html briefs/{stem}.pdf\n"
-        "   ```\n\n"
-        "3. SPEC-1 built-in renderer:\n\n"
-        "   ```\n"
-        f"   python -m spec1_core.tools.pdf_render --brief-md briefs/{md_name} --out briefs/{stem}.pdf\n"
-        "   ```\n"
-    )
-
-
-def _extract_prompts(brief: str) -> list[str]:
-    """Extract CLAUDE PROMPT blockquote blocks from a generated brief.
-
-    Returns a list of blockquote strings, one per lead.
-    """
+def _claude_prompt_blocks(lines: list[str]) -> list[str]:
+    """The ``> **CLAUDE PROMPT:**`` blockquotes of the older brief format."""
     prompts = []
-    lines = brief.splitlines()
     i = 0
     while i < len(lines):
         stripped = lines[i].strip()
@@ -135,6 +114,51 @@ def _extract_prompts(brief: str) -> list[str]:
         else:
             i += 1
     return prompts
+
+
+def _lead_blocks(lines: list[str]) -> list[str]:
+    """The ``LEAD:`` blocks of the Tangible format, each quoted under the marker
+    the prompts file and its API already use. The lead's own words are kept.
+
+    A lead runs to the next lead, heading or rule, or to a blank line followed
+    by ordinary text (its fields are list items, indented or bold).
+    """
+    blocks: list[list[str]] = []
+    current: list[str] | None = None
+    in_fence = False
+    for raw in lines:
+        line = raw.rstrip()
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            current = None
+            continue
+        if in_fence:
+            continue
+        if _LEAD_RE.match(line):
+            current = [line]
+            blocks.append(current)
+        elif current is None:
+            continue
+        elif _HEADING_RE.match(line.strip()) or _RULE_RE.match(line):
+            current = None
+        elif line and not current[-1] and not _LEAD_FIELD_RE.match(line):
+            current = None
+        else:
+            current.append(line)
+    return [
+        "\n".join(["> **CLAUDE PROMPT:**"] + [f"> {ln}".rstrip() for ln in "\n".join(b).strip().splitlines()])
+        for b in blocks
+    ]
+
+
+def _extract_prompts(brief: str) -> list[str]:
+    """Return one blockquote per story lead in *brief*.
+
+    Uses the CLAUDE PROMPT blockquotes when the brief has them, else the
+    ``LEAD:`` blocks of the Tangible format.
+    """
+    lines = brief.splitlines()
+    return _claude_prompt_blocks(lines) or _lead_blocks(lines)
 
 
 def _build_prompts_doc(prompts: list[str], date_str: str, timestamp: str) -> str:
@@ -224,8 +248,6 @@ def write_brief(
         prompt_count = 0
 
     word_count = len(brief.split())
-    if PDF_INSTRUCTIONS_HEADING not in brief:
-        brief = brief.rstrip("\n") + _pdf_instructions(dated_path.name)
 
     with _lock:
         dated_path.write_text(brief, encoding="utf-8")
