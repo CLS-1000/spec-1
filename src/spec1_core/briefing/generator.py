@@ -156,6 +156,8 @@ def _build_prompt(records: list[dict], cycle_stats: dict, mode: str = "standard"
     else:
         evidence_chains_str = "(none)"
 
+    lane_records, psyop_measurement = _lane_blocks(cycle_stats) if mode == "standard" else ("", "")
+
     if mode == "geopolitics":
         tmpl = _tangible_part(TANGIBLE_GEO_USER_PROMPT_TEMPLATE, "tangible_geopolitics_user_prompt_template.md")
     elif mode == "legislative":
@@ -184,7 +186,30 @@ def _build_prompt(records: list[dict], cycle_stats: dict, mode: str = "standard"
         psyop_patterns_fired=cycle_stats.get("psyop_patterns_fired", []),
         evidence_count=len(raw_chains),
         evidence_chains=evidence_chains_str,
+        lane_records=lane_records,
+        psyop_measurement=psyop_measurement,
     )
+
+
+def _lane_blocks(cycle_stats: dict) -> tuple[str, str]:
+    """The other lanes' new records and the psyop measurement, as prompt text. Never raises.
+
+    Records how many new records each lane brought in ``cycle_stats["brief_lanes"]``.
+    """
+    from spec1_core.briefing.lane_digest import (
+        collect_lane_digest,
+        format_lane_digest,
+        format_psyop_measurement,
+    )
+
+    try:
+        digest = collect_lane_digest()
+        cycle_stats["brief_lanes"] = {name: entry["total_new"] for name, entry in digest.items()}
+        lanes_text = format_lane_digest(digest)
+    except Exception as exc:
+        logger.warning("Lane digest for the brief failed: %s", exc)
+        lanes_text = f"(lanes could not be read this run: {type(exc).__name__})"
+    return lanes_text, format_psyop_measurement(cycle_stats)
 
 
 def _record_conf(record: dict) -> float:

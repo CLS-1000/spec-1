@@ -18,14 +18,14 @@ TIMEOUT = 30
 HEADERS = {"User-Agent": "spec1-engine/0.8 (+https://github.com/CLS-1000/spec-1)"}
 
 
-def get(url: str, **params: Any) -> requests.Response:
-    response = requests.get(url, params=params or None, headers=HEADERS, timeout=TIMEOUT)
+def get(url: str, *, headers: dict[str, str] | None = None, **params: Any) -> requests.Response:
+    response = requests.get(url, params=params or None, headers=headers or HEADERS, timeout=TIMEOUT)
     response.raise_for_status()
     return response
 
 
-def get_json(url: str, **params: Any) -> Any:
-    return get(url, **params).json()
+def get_json(url: str, *, headers: dict[str, str] | None = None, **params: Any) -> Any:
+    return get(url, headers=headers, **params).json()
 
 
 def get_entries(url: str) -> list[Any]:

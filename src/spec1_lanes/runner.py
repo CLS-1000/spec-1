@@ -28,11 +28,21 @@ def run_lanes(names: Iterable[str] | None = None, *, triage_only: bool = False) 
     Raises:
         KeyError: If a name is not a registered lane (before anything runs).
     """
-    chosen = list(dict.fromkeys(names or LANES))
+    chosen = list(dict.fromkeys(names)) if names else default_order()
     unknown = [n for n in chosen if n not in LANES]
     if unknown:
         raise KeyError(f"no lane named {', '.join(unknown)}; lanes are {', '.join(LANES)}")
     return [_run_one(name, triage_only) for name in chosen]
+
+
+def default_order() -> list[str]:
+    """Every lane, with news after the record lanes and psyop last.
+
+    News runs the cycle, whose brief reads the other lanes, so they go first.
+    Psyop reads the measurement that cycle writes, so it goes after news.
+    """
+    tail = [name for name in ("news", "psyop") if name in LANES]
+    return [name for name in LANES if name not in tail] + tail
 
 
 def _run_one(name: str, triage_only: bool) -> dict[str, Any]:
