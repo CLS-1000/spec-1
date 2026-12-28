@@ -83,6 +83,11 @@ def latest_records(lane: str) -> dict[str, dict[str, Any]]:
     return {r["record_id"]: r for r in _read(lanes_dir() / f"{lane}.jsonl") if r.get("record_id")}
 
 
+def read_lane(lane: str) -> Iterator[dict[str, Any]]:
+    """Every envelope a lane stored, oldest first; the first line for a record_id is when it was first seen."""
+    return _read(lanes_dir() / f"{lane}.jsonl")
+
+
 def save_records(lane: str, records: list[LaneRecord]) -> dict[str, int]:
     """Store live records that are new or changed. Sample records are refused and counted."""
     counts = {"new": 0, "updated": 0, "known": 0, "sample_refused": 0}

@@ -311,6 +311,22 @@ def select_for_verification(opportunities: list, limit: int) -> tuple[list, list
     )
 
 
+def refresh_other_lanes(verbose: bool = False) -> dict[str, str]:
+    """Run every lane but news (news is this cycle). Returns each lane's status. Never raises."""
+    try:
+        from spec1_lanes.registry import LANES
+        from spec1_lanes.runner import run_lanes
+
+        runs = run_lanes([name for name in LANES if name != "news"])
+    except Exception as exc:
+        logger.error("Lane refresh failed: %s", exc)
+        return {"all": f"failed: {type(exc).__name__}: {exc}"}
+    result = {run["lane"]: run["status"] for run in runs}
+    if verbose:
+        print("\n[Lanes] " + " · ".join(f"{name} {status}" for name, status in result.items()))
+    return result
+
+
 def run_cycle(
     store_path: Optional[Path] = None,
     run_id: Optional[str] = None,
@@ -325,8 +341,14 @@ def run_cycle(
     since_days: Optional[int] = None,
     max_verify: Optional[int] = None,
     coverage: Optional[bool] = None,
+    refresh_lanes: bool = False,
 ) -> dict:
     """Execute one full SPEC-1 cycle and return a summary dict.
+
+    ``refresh_lanes`` (full standard runs only; the command line turns it on)
+    runs every lane but news before the brief is written, so the brief sees
+    today's trades, bills, filings, flaws and market moves. A lane that fails
+    is reported in ``stats["lanes"]`` and never stops the cycle.
 
     ``desk="legislative"`` runs the Legislative & Judicial Desk instead
     (``spec1_core.app.legislative_desk``): OLIS / state-legislature candidates,
@@ -630,6 +652,10 @@ def run_cycle(
             stats["mirror_pending"] = store.mirror_pending_count()
         return stats
 
+    # ── Other lanes, so the brief sees today's official records ──────────────
+    if refresh_lanes:
+        stats["lanes"] = refresh_other_lanes(verbose=verbose)
+
     # ── Briefing ──────────────────────────────────────────────────────────────
     brief_md = ''
     try:
@@ -794,6 +820,10 @@ if __name__ == "__main__":
                         default=os.environ.get("SPEC1_TRIAGE_ONLY", "").lower() == "true",
                         help="Harvest + 4 gates + deterministic triage only: no model, no brief/PDF "
                              "(also SPEC1_TRIAGE_ONLY=true). Used by the GitHub Actions cycle.")
+    parser.add_argument("--no-lanes", action="store_true",
+                        default=os.environ.get("SPEC1_CYCLE_LANES", "").lower() == "false",
+                        help="Do not run the other lanes before the brief (also SPEC1_CYCLE_LANES=false). "
+                             "By default a full run refreshes them so the brief sees today's records.")
     args = parser.parse_args()
 
     summary = run_cycle(
@@ -808,6 +838,7 @@ if __name__ == "__main__":
         since_days=args.since_days,
         max_verify=args.max_verify,
         coverage=args.coverage,
+        refresh_lanes=not args.no_lanes,
     )
 
     print("\nRun Summary:")

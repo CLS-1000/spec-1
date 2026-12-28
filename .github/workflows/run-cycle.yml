@@ -108,7 +108,8 @@ jobs:
           PYTHONPATH: src
           QUIVER_API_KEY: ${{ secrets.QUIVER_API_KEY }}
         run: |
-          for lane in congress history bills legislature courts foreign_agents lobbying threats; do
+          # psyop goes last: it keeps the measurement the cycle just wrote.
+          for lane in congress history bills legislature courts foreign_agents lobbying threats quant psyop; do
             if ! python -m spec1_lanes lanes run "$lane" > "$RUNNER_TEMP/lane.log" 2>&1; then
               echo "::warning title=Lane failed::The $lane lane got no data. The log says why."
             fi

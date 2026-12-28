@@ -51,7 +51,7 @@ _WATCHLIST: dict[str, _TickerMeta] = {
     "GD":  _TickerMeta("GD",  "General Dynamics",           "defense", ["submarines"]),
     "BA":  _TickerMeta("BA",  "Boeing",                     "aerospace", ["aircraft"]),
     "HII": _TickerMeta("HII", "Huntington Ingalls",         "defense", ["ships", "nuclear"]),
-    "L3H": _TickerMeta("L3H", "L3Harris",                   "defense", ["comms", "intel"]),
+    "LHX": _TickerMeta("LHX", "L3Harris",                   "defense", ["comms", "intel"]),
     "LDOS":_TickerMeta("LDOS","Leidos",                     "defense", ["IT", "intelligence"]),
     # Cyber
     "CRWD":_TickerMeta("CRWD","CrowdStrike",                "cyber",   ["EDR", "threat intel"], 0.9),

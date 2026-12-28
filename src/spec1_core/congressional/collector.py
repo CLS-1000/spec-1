@@ -111,6 +111,41 @@ def _usable(trades: list[dict], source: str) -> list[dict]:
     return kept
 
 
+# ─── Polite fetching ─────────────────────────────────────────────────────────
+
+RETRY_STATUSES = (429, 503)     # "slow down" answers worth one more polite try
+RETRY_WAITS = (10.0, 30.0)      # seconds before the 2nd and 3rd try
+RETRY_AFTER_MAX = 60.0          # never wait longer than this on a site's say-so
+
+
+def _retry_wait(resp, default: float) -> float:
+    """The wait a rate-limited answer asks for (Retry-After in seconds), capped; else *default*."""
+    try:
+        asked = float(resp.headers.get("Retry-After", ""))
+    except (TypeError, ValueError):
+        return default
+    return min(max(asked, 0.0), RETRY_AFTER_MAX)
+
+
+def _get_with_backoff(requests_module, url: str, headers: dict, timeout: int = 15):
+    """GET *url*; on 429 or 503 wait (Retry-After, capped) and try again, at most twice.
+
+    Raises:
+        requests.HTTPError: When the last try is still refused.
+    """
+    import time
+
+    for wait in (*RETRY_WAITS, None):
+        resp = requests_module.get(url, headers=headers, timeout=timeout)
+        if resp.status_code not in RETRY_STATUSES or wait is None:
+            resp.raise_for_status()
+            return resp
+        pause = _retry_wait(resp, wait)
+        logger.info("%s answered %d; trying again in %.0f s", url, resp.status_code, pause)
+        time.sleep(pause)
+    raise AssertionError("unreachable")
+
+
 # ─── Source 1: Quiver Quantitative ───────────────────────────────────────────
 
 def _fetch_quiver() -> list[dict]:
@@ -126,13 +161,9 @@ def _fetch_quiver() -> list[dict]:
     if not api_key:
         raise EnvironmentError("QUIVER_API_KEY not set")
 
-    headers = {
-        "Accept": "application/json",
-        "X-CSRFToken": api_key,
-        "Cookie": f"csrftoken={api_key}",
-    }
-    resp = requests.get(QUIVER_URL, headers=headers, timeout=15)
-    resp.raise_for_status()
+    # Quiver's API setup page sends the key as a Bearer token.
+    headers = {"Accept": "application/json", "Authorization": f"Bearer {api_key}"}
+    resp = _get_with_backoff(requests, QUIVER_URL, headers=headers)
     data = resp.json()
 
     result = []
@@ -218,12 +249,10 @@ def _fetch_capitol_trades() -> list[dict]:
     """
     import requests
 
-    resp = requests.get(
-        CAPITOL_TRADES_URL,
-        timeout=15,
-        headers={"User-Agent": "Mozilla/5.0 (compatible; SPEC-1/0.2)"},
+    resp = _get_with_backoff(
+        requests, CAPITOL_TRADES_URL,
+        headers={"User-Agent": "Mozilla/5.0 (compatible; SPEC-1/0.2)", "Accept": "text/html"},
     )
-    resp.raise_for_status()
     return parse_capitol_trades(resp.text)
 
 

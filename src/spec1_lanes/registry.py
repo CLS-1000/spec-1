@@ -20,6 +20,8 @@ from spec1_lanes import (
     legislature,
     lobbying,
     news,
+    psyop,
+    quant,
     threats,
 )
 from spec1_lanes.types import LaneContext, LaneResult
@@ -46,5 +48,7 @@ LANES: dict[str, Lane] = {
         Lane("lobbying", "New federal lobbying registrations, from the LDA service", lobbying.collect),
         Lane("threats", "Software flaws attackers are using, from CISA", threats.collect),
         Lane("history", "Portland and Oregon history articles from history publishers", history.collect),
+        Lane("quant", "The day's move for each ticker on the market watchlist, from Yahoo Finance", quant.collect),
+        Lane("psyop", "The cycle's psyop pattern measurements (rule-based, descriptive)", psyop.collect),
     )
 }
