@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 from datetime import datetime, timezone
 
 from cls_congress.models import Provenance, Signal
@@ -56,3 +57,15 @@ def test_signals_can_generate_issue():
     assert result.issue is not None
     assert result.trigger is not None
     assert result.trigger.should_publish
+
+
+def test_no_brief_when_no_source_has_anything():
+    """The served pipeline's own watchers must not add up to a brief by themselves."""
+    # A fresh copy: other tests swap the shared router's pipeline for a fake.
+    spec = importlib.util.find_spec("cls_congress.api.router")
+    router = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(router)
+    pipeline = Pipeline(adapters=[_EmptyAdapter()], watch_modules=router._pipeline._watch_modules)
+    results = [pipeline.run_cycle() for _ in range(3)]
+    assert [r.signals for r in results] == [[], [], []]
+    assert [r.issue for r in results] == [None, None, None]

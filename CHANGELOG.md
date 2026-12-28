@@ -42,6 +42,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - **Trade amounts:** `15K–50K` was read as 32 and `1001.0` as 500.
 - **`make calibration`:** crashed on any verdict saved by the store (`written_at`), and read `data/` instead of the files SPEC-1 writes. It now defaults to the live intelligence and verdict stores.
 - A feed that returns no items (blocked, moved or empty) is now listed in the run's errors. Before, it passed silently.
+- **The congress brief no longer publishes placeholder activity.** Two watchers reported a "hit" for four hard-coded names (such as "Example PAC") on every run without reading any source. On the second run they added up to enough weight to publish a brief with nothing else in it. Both are removed; bill activity from Congress.gov is unchanged.
 
 ### Removed
 - **`notitia_civica_publish.yml`:** spec-1 no longer publishes to the Notitia Civica site. The Penfield Desk in the newsroom is the only publisher. `run-cycle.yml` (daily triage to the `data` branch) is unchanged. The workflow's test, `tests/test_notitia_civica_workflow.py`, goes with it. The `NOTITIA_PAT` secret is now unused.

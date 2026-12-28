@@ -7,7 +7,6 @@ from fastapi import APIRouter, HTTPException, Query
 from cls_congress.models import MemberRegistry
 from cls_congress.pipeline import CycleResult, Pipeline
 from cls_congress.sources import CongressGovAdapter, FecAdapter, LdaAdapter, SenateSeiAdapter
-from cls_congress.watch import TopLobbyingFirmsWatch, TopPacsWatch
 
 router = APIRouter(prefix="/congress_brief", tags=["congress_brief"])
 
@@ -21,7 +20,6 @@ _pipeline = Pipeline(
         LdaAdapter(member_registry=_registry),
         SenateSeiAdapter(member_registry=_registry),
     ],
-    watch_modules=[TopPacsWatch(), TopLobbyingFirmsWatch()],
 )
 
 _state_lock = threading.Lock()
