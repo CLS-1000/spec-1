@@ -39,18 +39,6 @@ class FecAdapter(BaseAdapter):
         self._resolver = EntityResolver(self._member_registry.members(), entities or [])
         self._timeout = timeout
 
-    def _synthetic_rows(self) -> list[dict[str, Any]]:
-        return [
-            {
-                "recipient_name": "Ron Wyden",
-                "recipient_state": "OR",
-                "recipient_chamber": "S",
-                "contributor_name": "Example PAC",
-                "contribution_receipt_amount": 2500,
-                "contribution_receipt_date": _now().date().isoformat(),
-            }
-        ]
-
     def _fetch_rows(self) -> list[dict[str, Any]]:
         response = requests.get(FEC_API_URL, timeout=self._timeout)
         response.raise_for_status()
@@ -72,8 +60,8 @@ class FecAdapter(BaseAdapter):
         try:
             rows = self._fetch_rows()
         except Exception as exc:
-            errors.append(f"FEC API failed; using synthetic fallback: {exc}")
-            rows = self._synthetic_rows()
+            errors.append(f"FEC API failed; no records collected: {exc}")
+            rows = []
 
         records: list[Affiliation] = []
         for row in rows:

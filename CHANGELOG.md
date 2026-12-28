@@ -33,6 +33,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - **Model budget:** a full run sends at most 40 items to the model (`SPEC1_MAX_VERIFY`, `--max-verify`, 0 = no limit), taking every source's best item before any source's second. The rest are deferred to the next run. Triage-only runs are not limited.
 
 ### Fixed
+- **The congress brief no longer invents records.** When the FEC, LDA or Senate disclosure request failed, `cls_congress` returned a made-up donation, lobbying contact or board seat for a real senator, marked `HARD_RECORD`. A failed source now returns no records, and `POST /api/v1/congress_brief/cycle` names it in `failed_sources`.
 - **`confidence` now has one meaning:** how sure the check is that the classification it chose is right. The verifier's instructions never said, so the model answered differently from item to item: on 2026-12-25 archived items ranged from 0.02 to 0.95. Records stored before this change mix meanings, so leave them out of calibration.
 - **Top records are picked by label first, then confidence** (`intelligence/ranking.py`), in the daily brief, the rule-based brief and the world brief. Before, an item that surely belonged in ARCHIVE could lead the list. Archived records no longer become leads.
 - **The run summary prints one line per psyop evidence chain** instead of its full contents, which ran to about a million characters.

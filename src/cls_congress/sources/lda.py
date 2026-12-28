@@ -33,9 +33,6 @@ class LdaAdapter(BaseAdapter):
         payload = response.json()
         return payload.get("results", []) if isinstance(payload, dict) else []
 
-    def _synthetic_domestic(self) -> list[dict[str, Any]]:
-        return [{"member_name": "Elizabeth Warren", "client_name": "Policy Forum LLC", "date": _now().date().isoformat()}]
-
     def fetch(self) -> AdapterResult:
         errors: list[str] = []
         records: list[Affiliation] = []
@@ -43,8 +40,8 @@ class LdaAdapter(BaseAdapter):
         try:
             domestic_rows = self._fetch_domestic()
         except Exception as exc:
-            errors.append(f"LDA API failed; using synthetic fallback: {exc}")
-            domestic_rows = self._synthetic_domestic()
+            errors.append(f"LDA API failed; no domestic records collected: {exc}")
+            domestic_rows = []
 
         try:
             foreign_rows = fara.collect(use_api=True)

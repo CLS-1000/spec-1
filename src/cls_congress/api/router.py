@@ -41,6 +41,8 @@ def run_cycle() -> dict:
         "affiliations": len(_last_result.affiliations),
         "anomalies": len(_last_result.anomalies),
         "published": _last_result.issue is not None,
+        # Names only: the error text can hold request URLs.
+        "failed_sources": sorted(_last_result.adapter_errors),
     }
 
 

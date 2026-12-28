@@ -30,16 +30,13 @@ class SenateSeiAdapter(BaseAdapter):
         payload = response.json()
         return payload.get("results", []) if isinstance(payload, dict) else []
 
-    def _synthetic_rows(self) -> list[dict[str, Any]]:
-        return [{"member_name": "Amy Klobuchar", "entity_name": "Regional Health Network", "role": "BOARD_SEAT", "date": _now().date().isoformat()}]
-
     def fetch(self) -> AdapterResult:
         errors: list[str] = []
         try:
             rows = self._fetch_rows()
         except Exception as exc:
-            errors.append(f"SEI feed failed; using synthetic fallback: {exc}")
-            rows = self._synthetic_rows()
+            errors.append(f"SEI feed failed; no records collected: {exc}")
+            rows = []
 
         records: list[Affiliation] = []
         for row in rows:
