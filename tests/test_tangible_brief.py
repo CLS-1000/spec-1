@@ -38,10 +38,32 @@ def test_user_prompt_carries_the_records_and_metadata():
     assert "{" not in user_prompt  # every placeholder was filled
 
 
-def test_desk_modes_keep_their_own_prompts():
-    for mode in ("geopolitics", "legislative"):
-        sys_prompt, _ = build_brief_prompts(RECORDS, STATS, mode=mode)
-        assert "TANGIBLE" not in sys_prompt
+def test_standard_prompt_file_is_untouched_by_the_desk_versions():
+    from spec1_core.briefing.templates import TANGIBLE_SYSTEM_PROMPT
+    assert "GEOPOLITICAL INTELLIGENCE · DAILY ANALYSIS" in TANGIBLE_SYSTEM_PROMPT
+    assert "DESK" not in TANGIBLE_SYSTEM_PROMPT
+
+
+@pytest.mark.parametrize("mode, subtitle, grouping", [
+    ("geopolitics", "GEOPOLITICS & POLICY DESK · DAILY ANALYSIS", "REGION / DOMAIN"),
+    ("legislative", "LEGISLATIVE & JUDICIAL DESK · DAILY ANALYSIS", "CHAMBER / BILL"),
+])
+def test_desks_follow_the_tangible_shape_for_their_scope(mode, subtitle, grouping):
+    sys_prompt, user_prompt = build_brief_prompts(RECORDS, STATS, mode=mode)
+    assert sys_prompt.startswith("# SYSTEM PROMPT: TANGIBLE INTELLIGENCE BRIEF GENERATOR")
+    for part in (MASTHEAD, subtitle, grouping, "┌─ TRAJECTORY ASSESSMENT", "**LEAD:**",
+                 "strictly grounded in provided data"):
+        assert part in sys_prompt
+    assert subtitle in user_prompt and "ISSUE 597 · RUN run-t1" in user_prompt
+    assert "{" not in user_prompt
+
+
+def test_legislative_desk_keeps_its_editorial_rails():
+    sys_prompt, user_prompt = build_brief_prompts(RECORDS, STATS, mode="legislative")
+    for rail in ("No motive attribution", "NO SIGNAL THIS CYCLE", "DISCLOSURE GAP",
+                 "do not regenerate", "scored, not enforced"):
+        assert rail in sys_prompt
+    assert "scored\nand stored but not enforced" in user_prompt
 
 
 def test_standard_handoff_uses_the_tangible_prompt_without_feed_prompt_section():

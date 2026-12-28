@@ -181,6 +181,11 @@ LEG_USER_PROMPT_TEMPLATE: str = _load("legislative_user_prompt_template.md", _LE
 # the rule-based brief, which says plainly that no model wrote it.
 TANGIBLE_SYSTEM_PROMPT: str = _load("tangible_brief_system_prompt.md", "")
 TANGIBLE_USER_PROMPT_TEMPLATE: str = _load("tangible_brief_user_prompt_template.md", "")
+# The desks follow the same Tangible shape, adapted to their scope.
+TANGIBLE_GEO_SYSTEM_PROMPT: str = _load("tangible_geopolitics_system_prompt.md", "")
+TANGIBLE_GEO_USER_PROMPT_TEMPLATE: str = _load("tangible_geopolitics_user_prompt_template.md", "")
+TANGIBLE_LEG_SYSTEM_PROMPT: str = _load("tangible_legislative_system_prompt.md", "")
+TANGIBLE_LEG_USER_PROMPT_TEMPLATE: str = _load("tangible_legislative_user_prompt_template.md", "")
 
 
 # ── Verifier Prompt ───────────────────────────────────────────────────────────
