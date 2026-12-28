@@ -326,7 +326,7 @@ def test_standard_top10_capped():
     stats = make_cycle_stats()
     prompt = _build_prompt(records, stats)
     # Prompt should reference at most 10 standard records
-    assert "STANDARD SIGNALS — TOP 10 BY CONFIDENCE" in prompt
+    assert "STANDARD SIGNALS — TOP 10, ORDERED BY CLASSIFICATION, THEN SCORE" in prompt
 
 
 # ─── writer.py — unit tests ───────────────────────────────────────────────────

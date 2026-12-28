@@ -245,3 +245,44 @@ def test_site_injector_still_skips_the_bracketed_brief_title():
     spec.loader.exec_module(mod)
     html = mod._build_signals_section_html({"[SPEC-1 DAILY BRIEF — 2026-12-28]": "run data", "[STORY LEADS]": "a lead"})
     assert "SPEC-1 DAILY BRIEF" not in html and "[STORY LEADS]" in html
+
+
+# ─── Numbers and dates the brief may print ───────────────────────────────────
+
+STORED = {"run_id": "run-t1", "signal_source": "military_times", "classification": "MONITOR",
+          "outcome_classification": "MONITOR", "confidence": 0.79, "outcome_confidence": 0.70,
+          "opportunity_score": 0.904, "opportunity_priority": "ELEVATED", "pattern": "Tankers supported the strike"}
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_the_brief_gets_the_check_confidence_named_as_such(mode):
+    _, user_prompt = build_brief_prompts([STORED], STATS, mode=mode)
+    assert "check_confidence=0.70 | blended_score=0.79" in user_prompt
+    assert "not how likely" in user_prompt
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_elevated_means_one_thing_in_the_prompt(mode):
+    _, user_prompt = build_brief_prompts([STORED], STATS, mode=mode)
+    assert "ELEVATED SIGNALS (0)" in user_prompt
+    line = next(ln for ln in user_prompt.splitlines() if ln.startswith("MILITARY_TIMES"))
+    assert "ELEVATED" not in line and "gate_score=0.90" in line
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_no_prompt_asks_for_or_shows_an_estimated_percentage(mode):
+    sys_prompt, _ = build_brief_prompts(RECORDS, STATS, mode=mode)
+    assert "%" not in sys_prompt
+    assert "Never estimate a probability" in sys_prompt
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_the_prompt_states_the_48_hour_window(mode):
+    import re
+    from datetime import datetime, timedelta
+
+    _, user_prompt = build_brief_prompts(RECORDS, STATS, mode=mode)
+    start, end = re.search(r"window runs from (\S+ \S+) to (\S+ \S+) PT", user_prompt).groups()
+    fmt = "%Y-%m-%d %H:%M"
+    gap = datetime.strptime(end, fmt) - datetime.strptime(start, fmt)
+    assert gap == timedelta(hours=48)

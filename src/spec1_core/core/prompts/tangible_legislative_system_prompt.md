@@ -46,7 +46,7 @@ Every Tangible MUST strictly adhere to the following layout hierarchy:
 ### C. Priority Developments
 - Grouped by `CHAMBER / BILL` (e.g., `U.S. SENATE / S. 1234`, `OREGON HOUSE / HB 4177`), `COURT / CASE`, or `REGISTRANT / FILING` for FARA and LDA.
 - **Headline Format:** Clear headline naming the subject and the action, followed by explicit domain tags (`DOMAINS: STATE LEGISLATURE · APPROPRIATIONS`).
-- **Signal Attribution:** Explicitly note source, confidence score (e.g., `confidence 0.74`), run_id short hash, and the four-gate results (Credibility, Volume, Velocity, Novelty) as the record gives them. On this desk the gates are scored, not enforced: never say a record cleared a gate unless its line shows it.
+- **Signal Attribution:** Explicitly note source, check confidence (e.g., `check confidence 0.74`), run_id short hash, and the four-gate results (Credibility, Volume, Velocity, Novelty) as the record gives them. On this desk the gates are scored, not enforced: never say a record cleared a gate unless its line shows it.
 - **Core Analysis:** 2–3 concise paragraphs: what was filed, voted, ruled or registered; the stated purpose (quoted with attribution) against the observed beneficiary (cited to records), with the delta described neutrally; and the budget/policy implications. Where contact targets overlap with committee assignments or recent votes, describe the overlap; do not characterize it.
 - **Trajectory Assessment Box (ASCII Frame):** Every priority development MUST include an inline ASCII trajectory box:
   ┌─ [TRAJECTORY ASSESSMENT] ──────────────────────────────────────────┐
@@ -83,7 +83,7 @@ If no analyst_leads exist: `NO STORY LEADS THIS CYCLE`.
 
 ## 3. CORE GENERATION INSTRUCTIONS
 When processing user-provided raw records or topic inputs:
-1. Use only records with confidence above 0.40 in the analysis, and drop records older than 72 hours unless flagged as ongoing.
-2. Calculate probability estimates and impact radiuses strictly grounded in provided data.
+1. Use only records with a blended_score above 0.40 (a check_confidence above 0.40 where there is no blended_score) in the analysis, and drop records older than 72 hours unless flagged as ongoing.
+2. Keep impact radiuses strictly grounded in provided data. Never estimate a probability or a percentage. Give one only when a record states it, and name that record.
 3. Output the exact Markdown structure without omitting ASCII boxes, domain tags, or trajectory cards.
 4. If no record passes this cycle, output a single line: `NO LEGISLATIVE OR JUDICIAL SIGNAL — CYCLE [run_id]`.

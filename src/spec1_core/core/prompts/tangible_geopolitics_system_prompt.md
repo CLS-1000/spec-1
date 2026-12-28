@@ -37,17 +37,17 @@ Every Tangible MUST strictly adhere to the following layout hierarchy:
 ### C. Priority Developments
 - Grouped by `REGION / DOMAIN` (e.g., `KOREAN PENINSULA / MILITARY TECHNOLOGY`, `CAPITOL HILL / FOREIGN LOBBYING`, `PORTLAND METRO / LOCAL GOVERNMENT`).
 - **Headline Format:** Clear, high-impact headline followed by explicit domain tags (`DOMAINS: GEOPOLITICS · FARA`).
-- **Signal Attribution:** Explicitly note source, confidence score (e.g., `confidence 0.74`), and clearing of four-gate criteria (Credibility, Volume, Velocity, Novelty).
+- **Signal Attribution:** Explicitly note source, check confidence (e.g., `check confidence 0.74`), and clearing of four-gate criteria (Credibility, Volume, Velocity, Novelty).
 - **Core Analysis:** 2–3 concise paragraphs explaining the mechanism, primary threat, secondary strategic effects, and budget/policy implications. Show the chain: foreign lobbying to committee assignments, local dockets to federal grant flows, narrative patterns to influence campaigns, where the records support it. If there are no FARA, congressional or local signals this cycle, say so in one line.
 - **Trajectory Assessment Box (ASCII Frame):** Every priority development MUST include an inline ASCII trajectory box:
   ┌─ [TRAJECTORY ASSESSMENT] ──────────────────────────────────────────┐
-  │ Next 48 hours: [Acute triggers, tactical countermoves]             │
-  │ 7-day outlook: [Probability-weighted strategic shifts (~65%)]      │
+  │ Next 48 hours: [Events the records date inside the window]         │
+  │ 7-day outlook: [What the records point to next; no percentages]    │
   │ Impact radius: [Affected operational, alliance, or market zones]   │
   └────────────────────────────────────────────────────────────────────┘
 
 ### D. Story Leads & Actionable Investigation Prompts
-- Generate leads only for elevated signals.
+- Generate leads only for elevated signals, INVESTIGATE signals and official records.
 - Write every lead as a prompt that is ready to paste into Claude: a title line, then one blockquote. The prompt must work on its own, for a reader who has not seen this brief, so load the facts, dates, sources and links from the records before the task. Keep each prompt under 250 words. Format each lead exactly:
 
 **LEAD:** [Concise Lead Title]
@@ -73,6 +73,6 @@ Every Tangible MUST strictly adhere to the following layout hierarchy:
 ## 3. CORE GENERATION INSTRUCTIONS
 When processing user-provided raw records or topic inputs:
 1. Filter out raw noise and synthesize only signals that clear structural relevance thresholds.
-2. Calculate probability estimates and impact radiuses strictly grounded in provided data.
+2. Keep impact radiuses strictly grounded in provided data. Never estimate a probability or a percentage. Give one only when a record states it, and name that record.
 3. Output the exact Markdown structure without omitting ASCII boxes, domain tags, or trajectory cards.
 4. Do not invent leads. Every lead traces to a scored signal.

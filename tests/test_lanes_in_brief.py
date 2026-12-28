@@ -144,14 +144,39 @@ def test_digest_shows_lists_of_facts_plainly():
 
 def test_standard_prompt_carries_lanes_and_the_psyop_measurement():
     stored("bills", "BILLS-119hr1ih", "H.R. 1 (IH)", DAY - timedelta(hours=2), {"chamber": "House"})
-    stats = {"run_id": "run-x", "psyop_classification": "NOISE", "psyop_score": 3,
+    stats = {"run_id": "run-x", "psyop_classification": "PSYOP_CANDIDATE", "psyop_score": 6,
              "psyop_patterns_fired": ["NARRATIVE_CLUSTER"], "psyop_evidence_chains": []}
     records = [{"signal_source": "rand", "pattern": "p", "confidence": 0.7, "classification": "INVESTIGATE"}]
     _, user = generator.build_brief_prompts(records, stats)
     assert "OFFICIAL RECORD LANES" in user and "[BILLS] H.R. 1 (IH)" in user
-    assert "Label: NOISE · score 3 · patterns: NARRATIVE_CLUSTER" in user
+    assert "Label: PSYOP_CANDIDATE · score 6 · patterns: NARRATIVE_CLUSTER" in user
     assert "{lane_records}" not in user and "{psyop_measurement}" not in user
     assert stats["brief_lanes"]["bills"] >= 1
+
+
+def test_a_noise_measurement_gives_the_brief_nothing_to_print():
+    stats = {"run_id": "run-x", "psyop_classification": "NOISE", "psyop_score": 2,
+             "psyop_patterns_fired": ["NARRATIVE_CLUSTER"],
+             "psyop_evidence_chains": [{"pattern_name": "NARRATIVE_CLUSTER", "summary": "62 sources, topic north"}]}
+    _, user = generator.build_brief_prompts([], stats)
+    assert "leave psyop out of the brief" in user
+    assert "NARRATIVE_CLUSTER" not in user and "topic north" not in user
+
+
+@pytest.mark.parametrize("due, where", [
+    ("2026-12-27", "already passed"), ("2026-12-28", "inside the 48-hour window"),
+    ("2026-12-30", "inside the 48-hour window"), ("2026-12-31", "after the 48-hour window"), ("", ""), ("soon", ""),
+])
+def test_due_dates_are_placed_against_the_window_in_code(due, where):
+    # 15:18 Pacific on December 28, the time of the brief that got this wrong.
+    now = datetime(2026, 12, 28, 23, 18, tzinfo=timezone.utc)
+    assert lane_digest.due_window(due, now) == where
+
+
+def test_the_threats_lane_line_says_where_the_deadline_falls():
+    stored("threats", "CVE-9", "CVE-9: new flaw", DAY - timedelta(hours=1), {"fix_due": "2026-12-31"})
+    text = lane_digest.format_lane_digest(lane_digest.collect_lane_digest(now=DAY))
+    assert "fix_due=2026-12-31 (after the 48-hour window)" in text
 
 
 def test_desk_prompts_do_not_take_the_daily_lane_block():
