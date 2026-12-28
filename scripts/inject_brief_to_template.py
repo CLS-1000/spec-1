@@ -268,7 +268,7 @@ def _build_signals_section_html(sections: dict[str, str]) -> str:
 
     for title, body in sections.items():
         # Skip metadata/preamble sections
-        if title.startswith("_") or title.upper().startswith("SPEC-1"):
+        if title.startswith("_") or title.upper().lstrip("[").startswith("SPEC-1"):
             continue
         if not body.strip():
             continue

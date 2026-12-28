@@ -20,13 +20,13 @@ RECORDS = [
 STATS = {"run_id": "run-t1", "finished_at": "2026-12-28T06:00:00+00:00", "records_stored": 2,
          "issue_number": 597}
 
-MASTHEAD = "W O R L D   S T A T E   B R I E F"
+MASTHEAD = "[W O R L D   S T A T E   B R I E F]"
 
 
 def test_standard_system_prompt_is_the_tangible_prompt():
     sys_prompt, _ = build_brief_prompts(RECORDS, STATS)
     assert sys_prompt.startswith("# SYSTEM PROMPT: TANGIBLE INTELLIGENCE BRIEF GENERATOR")
-    for part in (MASTHEAD, "GEOPOLITICAL INTELLIGENCE · DAILY ANALYSIS", "┌─ TRAJECTORY ASSESSMENT",
+    for part in (MASTHEAD, "GEOPOLITICAL INTELLIGENCE · DAILY ANALYSIS", "┌─ [TRAJECTORY ASSESSMENT]",
                  "**LEAD:**", "**Who to Call / Request:**", "strictly grounded in provided data"):
         assert part in sys_prompt
 
@@ -53,7 +53,7 @@ def test_standard_prompt_file_is_untouched_by_the_desk_versions():
 def test_desks_follow_the_tangible_shape_for_their_scope(mode, subtitle, grouping):
     sys_prompt, user_prompt = build_brief_prompts(RECORDS, STATS, mode=mode)
     assert sys_prompt.startswith("# SYSTEM PROMPT: TANGIBLE INTELLIGENCE BRIEF GENERATOR")
-    for part in (MASTHEAD, subtitle, grouping, "┌─ TRAJECTORY ASSESSMENT", "**LEAD:**",
+    for part in (MASTHEAD, subtitle, grouping, "┌─ [TRAJECTORY ASSESSMENT]", "**LEAD:**",
                  "strictly grounded in provided data"):
         assert part in sys_prompt
     assert subtitle in user_prompt and "ISSUE 597 · RUN run-t1" in user_prompt
@@ -179,6 +179,38 @@ def test_older_claude_prompt_blocks_win_over_their_lead():
     assert _extract_prompts(brief) == ['> **CLAUDE PROMPT:**\n> "Look into it."']
 
 
+# ─── Titles are bracketed and leads are written as prompts ───────────────────
+
+MODES = ("standard", "geopolitics", "legislative")
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_every_tangible_asks_for_bracketed_titles(mode):
+    sys_prompt, user_prompt = build_brief_prompts(RECORDS, STATS, mode=mode)
+    assert "Put every title in square brackets" in sys_prompt
+    assert MASTHEAD in sys_prompt and MASTHEAD in user_prompt
+    box = sys_prompt[sys_prompt.index("┌─"):sys_prompt.index("┘") + 1].splitlines()
+    assert len({len(line.strip()) for line in box}) == 1  # the frame still lines up
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_the_lead_format_in_the_prompt_reaches_the_prompts_file(mode):
+    # A brief that follows the format to the letter must yield one whole prompt.
+    sys_prompt, _ = build_brief_prompts(RECORDS, STATS, mode=mode)
+    prompts = _extract_prompts(sys_prompt)
+    assert len(prompts) == 1
+    for part in ("working this lead", "**Signal:**", "**What is known:**", "**The Question:**",
+                 "**Who to Call / Request:**", "**Window & Confidence:**", "5. Say what is still unknown"):
+        assert part in prompts[0]
+
+
+def test_rule_brief_titles_are_bracketed():
+    brief = generator._fallback_brief(dict(STATS), RECORDS)
+    titles = [ln.lstrip("# ") for ln in brief.splitlines() if ln.startswith("#")]
+    assert titles and all(t.startswith("[") and t.endswith("]") for t in titles)
+    assert "**LEAD: [" in brief
+
+
 # ─── The masthead and the PDF carry the same issue number ────────────────────
 
 def test_next_issue_number_follows_the_highest_pdf(tmp_path):
@@ -201,3 +233,15 @@ def test_cycle_gives_the_brief_and_the_pdf_one_issue_number(tmp_path, monkeypatc
     stats = run_cycle(store_path=tmp_path / "s.jsonl", feeds={}, verbose=False)
     assert "ISSUE 1457 · RUN" in prompts[0]
     assert "spec1_issue_1457_" in stats["publication_path"]
+
+
+def test_site_injector_still_skips_the_bracketed_brief_title():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "inject_brief_to_template.py"
+    spec = importlib.util.spec_from_file_location("inject_brief_to_template", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    html = mod._build_signals_section_html({"[SPEC-1 DAILY BRIEF — 2026-12-28]": "run data", "[STORY LEADS]": "a lead"})
+    assert "SPEC-1 DAILY BRIEF" not in html and "[STORY LEADS]" in html

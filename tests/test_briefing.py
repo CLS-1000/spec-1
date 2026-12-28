@@ -213,7 +213,7 @@ def test_generate_brief_api_failure_returns_fallback():
             MockClient.return_value.messages.create.side_effect = Exception("API down")
             brief, _ = generator.generate_brief(records, stats)
     assert isinstance(brief, str)
-    assert "## SPEC-1 DAILY BRIEF" in brief
+    assert "## [SPEC-1 DAILY BRIEF" in brief
 
 
 def test_generate_brief_api_failure_no_exception():
@@ -237,7 +237,7 @@ def test_generate_brief_no_api_key_returns_fallback():
     with patch.dict("os.environ", {}, clear=True):
         os.environ.pop("ANTHROPIC_API_KEY", None)
         brief, prompts = generate_brief(records, stats)
-    assert "## SPEC-1 DAILY BRIEF" in brief
+    assert "## [SPEC-1 DAILY BRIEF" in brief
     assert "API key not configured" in brief
     # Prompts are still built without a key, so the brief can be written in Claude by hand.
     assert "## SYSTEM PROMPT" in prompts
@@ -1173,11 +1173,11 @@ def test_fallback_brief_canonical_layout():
         make_record(classification="INVESTIGATE", source="rand"),
     ]
     result = _fallback_brief(make_cycle_stats(), records)
-    assert result.startswith("## SPEC-1 DAILY BRIEF — ")
+    assert result.startswith("## [SPEC-1 DAILY BRIEF — ")
     for heading in (
-        "### Executive Summary", "### Elevated Signals", "### Domain Briefings",
-        "### Story Leads", "### Watch List — Tomorrow", "### Psyop Assessment",
-        "### Signal Notes",
+        "### [Executive Summary]", "### [Elevated Signals]", "### [Domain Briefings]",
+        "### [Story Leads]", "### [Watch List — Tomorrow]", "### [Psyop Assessment]",
+        "### [Signal Notes]",
     ):
         assert heading in result
     assert "Brief generation failed" not in result
