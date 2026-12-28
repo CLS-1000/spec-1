@@ -25,7 +25,7 @@ Summary, Priority Developments grouped by chamber / bill, court / case or
 registrant / filing with a trajectory box each, and Story Leads.
 
 Masthead:
-  W O R L D   S T A T E   B R I E F
+  [W O R L D   S T A T E   B R I E F]
   LEGISLATIVE & JUDICIAL DESK · DAILY ANALYSIS
 
 Metadata strip values for this issue:

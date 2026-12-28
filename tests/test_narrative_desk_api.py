@@ -393,6 +393,12 @@ def test_template_leaks_ignores_ordinary_brackets():
     assert ns.template_leaks("[3-5 bullets. Each bullet: one sentence, names the subject.]") != []
 
 
+def test_template_leaks_ignores_bracketed_brief_titles():
+    brief = ("[W O R L D   S T A T E   B R I E F]\n\n## [EXECUTIVE SUMMARY]\n\n"
+             "[CARIBBEAN / MILITARY TECHNOLOGY]\n\n**[Strike hits Havana shipyard]**\n")
+    assert ns.template_leaks(brief) == []
+
+
 def test_export_preview_failure_hides_internals(client):
     _, job = _generate(client)
     with patch.object(ns, "print_preview", side_effect=RuntimeError("secret /home/path detail")):

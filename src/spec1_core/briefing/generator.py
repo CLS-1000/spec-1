@@ -265,7 +265,7 @@ def _fallback_brief(
         )
 
     lines = [
-        f"## SPEC-1 DAILY BRIEF — {date_str}",
+        f"## [SPEC-1 DAILY BRIEF — {date_str}]",
         "",
         f"*AI brief unavailable — {reason}. {BRIEF_RULE_FALLBACK_NOTE}.*",
         "",
@@ -275,27 +275,27 @@ def _fallback_brief(
         f"**Opportunities found:** {opportunities}  ",
         f"**Records stored:** {stored}",
         "",
-        "### Executive Summary",
+        "### [Executive Summary]",
         f"The cycle harvested {harvested} signals, {opportunities} cleared all four gates "
         f"and {stored} records were stored. {len(elevated)} record(s) were elevated "
         "(CORROBORATED or ESCALATE). No narrative synthesis was performed; "
         "treat every entry as unverified until reviewed.",
         "",
-        "### Elevated Signals",
+        "### [Elevated Signals]",
     ]
     if elevated:
         lines += [_bullet(r) for r in sorted(elevated, key=_record_conf, reverse=True)]
     else:
         lines.append("No signals cleared the elevated threshold this cycle.")
 
-    lines += ["", "### Domain Briefings", "", "**Geopolitics**"]
+    lines += ["", "### [Domain Briefings]", "", "**[Geopolitics]**"]
     lines += [_bullet(r) for r in geo] or ["No geopolitics signals this cycle."]
-    lines += ["", "**Cyber / Info Ops**"]
+    lines += ["", "**[Cyber / Info Ops]**"]
     lines += [_bullet(r) for r in cyber] or ["No cyber / info-ops signals this cycle."]
 
     patterns = cycle_stats.get("psyop_patterns_fired", [])
     chains = cycle_stats.get("psyop_evidence_chains", [])
-    lines += ["", "**Psyop / Narrative Analysis**"]
+    lines += ["", "**[Psyop / Narrative Analysis]**"]
     if chains:
         for ec in chains:
             lines.append(
@@ -305,13 +305,13 @@ def _fallback_brief(
     else:
         lines.append("No psyop patterns detected this cycle.")
 
-    lines += ["", "### Story Leads"]
+    lines += ["", "### [Story Leads]"]
     lead_pool = (sorted(elevated, key=_record_conf, reverse=True) + remaining)[:3]
     if lead_pool:
         for r in lead_pool:
             lines += [
                 "",
-                f"**LEAD: {_record_summary(r, 90)}**",
+                f"**LEAD: [{_record_summary(r, 90)}]**",
                 f"Signal: {r.get('signal_source', 'unknown')}, "
                 f"confidence {_record_conf(r):.2f}",
                 f"The question: {_record_summary(r, 200)}",
@@ -321,19 +321,19 @@ def _fallback_brief(
     else:
         lines.append("No leads this cycle.")
 
-    lines += ["", "### Watch List — Tomorrow"]
+    lines += ["", "### [Watch List — Tomorrow]"]
     watch = (sorted(elevated, key=_record_conf, reverse=True) + remaining)[:3]
     lines += [f"- {r.get('signal_source', 'unknown')}: {_record_summary(r, 100)}" for r in watch] \
         or ["- Nothing to monitor."]
 
     lines += [
         "",
-        "### Psyop Assessment",
+        "### [Psyop Assessment]",
         f"Classification: {cycle_stats.get('psyop_classification', '—')} · "
         f"Score: {cycle_stats.get('psyop_score', '—')} · "
         f"Patterns fired: {', '.join(patterns) if patterns else 'none'}",
         "",
-        "### Signal Notes",
+        "### [Signal Notes]",
     ]
     if errors:
         lines.append(f"**Harvest errors ({len(errors)}):**")

@@ -28,7 +28,7 @@ exact layout the system prompt sets: masthead, metadata strip, Executive
 Summary, Priority Developments with a trajectory box each, and Story Leads.
 
 Masthead:
-  W O R L D   S T A T E   B R I E F
+  [W O R L D   S T A T E   B R I E F]
   GEOPOLITICS & POLICY DESK · DAILY ANALYSIS
 
 Metadata strip values for this issue:

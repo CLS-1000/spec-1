@@ -286,8 +286,10 @@ def apply_edits(markdown: str, edits: dict) -> str:
 
 
 # A line that is only a bracketed instruction, e.g. "[3-5 bullets. Each bullet: ...]":
-# the prompt template's guidance copied into the brief by a small model.
-_TEMPLATE_LEAK = re.compile(r"^\s*\[[^\]\n]{20,}\]?\s*$")
+# the prompt template's guidance copied into the brief by a small model. Brief titles
+# are bracketed too; one alone on its line (the masthead) is all capitals, so a line
+# counts only if it has a lowercase letter.
+_TEMPLATE_LEAK = re.compile(r"^\s*\[(?=[^\]\n]*[a-z])[^\]\n]{20,}\]?\s*$")
 
 
 def template_leaks(markdown: str) -> list[str]:
