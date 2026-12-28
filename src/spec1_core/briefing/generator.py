@@ -27,13 +27,14 @@ from datetime import datetime, timezone
 
 from spec1_labels import BRIEF_RULE_FALLBACK_NOTE, LLM_TIER_CLAUDE_CLI, VERIF_CORROBORATED
 from spec1_core.briefing.templates import (
-    GEO_SYSTEM_PROMPT,
-    GEO_USER_PROMPT_TEMPLATE,
-    LEG_SYSTEM_PROMPT,
-    LEG_USER_PROMPT_TEMPLATE,
+    TANGIBLE_GEO_SYSTEM_PROMPT,
+    TANGIBLE_GEO_USER_PROMPT_TEMPLATE,
+    TANGIBLE_LEG_SYSTEM_PROMPT,
+    TANGIBLE_LEG_USER_PROMPT_TEMPLATE,
+    TANGIBLE_SYSTEM_PROMPT,
+    TANGIBLE_USER_PROMPT_TEMPLATE,
 )
 from spec1_core.intelligence.ranking import reading_order
-from spec1_core.briefing.brief_package_templates import BRIEF_SYSTEM, BRIEF_USER, LEAD_PACKET_USER
 
 try:
     from zoneinfo import ZoneInfo
@@ -156,11 +157,11 @@ def _build_prompt(records: list[dict], cycle_stats: dict, mode: str = "standard"
         evidence_chains_str = "(none)"
 
     if mode == "geopolitics":
-        tmpl = GEO_USER_PROMPT_TEMPLATE
+        tmpl = _tangible_part(TANGIBLE_GEO_USER_PROMPT_TEMPLATE, "tangible_geopolitics_user_prompt_template.md")
     elif mode == "legislative":
-        tmpl = LEG_USER_PROMPT_TEMPLATE
+        tmpl = _tangible_part(TANGIBLE_LEG_USER_PROMPT_TEMPLATE, "tangible_legislative_user_prompt_template.md")
     else:
-        tmpl = BRIEF_USER
+        tmpl = _tangible_part(TANGIBLE_USER_PROMPT_TEMPLATE, "tangible_brief_user_prompt_template.md")
 
     return tmpl.format(
         run_id=cycle_stats.get("run_id", "—"),
@@ -320,26 +321,24 @@ def _fallback_brief(
 def build_brief_prompts(records: list[dict], cycle_stats: dict, mode: str = "standard") -> tuple[str, str]:
     """(system prompt, filled user prompt) for a run — exactly what the API would get."""
     if mode == "geopolitics":
-        sys_prompt = GEO_SYSTEM_PROMPT
+        sys_prompt = _tangible_part(TANGIBLE_GEO_SYSTEM_PROMPT, "tangible_geopolitics_system_prompt.md")
     elif mode == "legislative":
-        sys_prompt = LEG_SYSTEM_PROMPT
+        sys_prompt = _tangible_part(TANGIBLE_LEG_SYSTEM_PROMPT, "tangible_legislative_system_prompt.md")
     else:
-        sys_prompt = BRIEF_SYSTEM
+        sys_prompt = _tangible_part(TANGIBLE_SYSTEM_PROMPT, "tangible_brief_system_prompt.md")
     return sys_prompt, _build_prompt(records, cycle_stats, mode=mode)
 
 
-def _feed_prompt_format() -> str:
-    """The FEED PROMPT block of the Lead Packet template, verbatim.
+def _tangible_part(text: str, filename: str) -> str:
+    """Return a Tangible prompt file's text, or raise if it did not load.
 
-    The brief's Story Leads section says to use the Lead Packet format and
-    that the feed prompt is mandatory; without this block a hand-written
-    brief has no format to follow.
+    Every brief (standard and desks) follows the Tangible shape. With the file missing there is no
+    format to follow, so the prompt build fails and the caller writes the
+    rule-based brief, which is marked as not written by a model.
     """
-    start = LEAD_PACKET_USER.find("F E E D   P R O M P T")
-    end = LEAD_PACKET_USER.find("ROUTING", start)
-    if start < 0 or end < 0:
-        return ""
-    return LEAD_PACKET_USER[start:end].rstrip(" ━\n") + "\n"
+    if not text.strip():
+        raise RuntimeError(f"Tangible prompt file core/prompts/{filename} is missing or empty")
+    return text
 
 
 def handoff_doc(records: list[dict], cycle_stats: dict, mode: str = "standard") -> str:
@@ -363,8 +362,7 @@ def handoff_doc(records: list[dict], cycle_stats: dict, mode: str = "standard") 
         f"## 1. Instructions\n\n{sys_prompt.strip()}\n\n"
         "---\n\n"
         f"## 2. This run\n\n{user_prompt.strip()}\n"
-        + (f"\n---\n\n## 3. Feed prompt format (every Story Lead carries one)\n\n{feed}"
-           if (feed := _feed_prompt_format()) else "")
+        + "\nThe Story Leads use the LEAD block the instructions in section 1 set.\n"
     )
 
 
@@ -394,7 +392,10 @@ def generate_brief(records: list[dict], cycle_stats: dict, mode: str = "standard
     Never raises.
 
     mode: "standard" (default SPEC-1 brief), "geopolitics" (Geopolitics & Policy Desk),
-          or "legislative" (Legislative & Judicial Desk).
+          or "legislative" (Legislative & Judicial Desk). Every mode follows the
+          Tangible shape: core/prompts/tangible_brief_system_prompt.md for the
+          standard brief, and the tangible_geopolitics_* / tangible_legislative_*
+          files adapted to each desk's scope.
           Legislative mode is triggered by cls_legislative when that module
           feeds into the brief pipeline. Not yet auto-triggered by cycle.py.
     """

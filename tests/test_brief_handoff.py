@@ -59,8 +59,10 @@ def test_cli_handoff_writes_file_and_skips_claude(tmp_path, monkeypatch):
     assert "## 2. This run" in (tmp_path / "spec1_handoff_run-h1.md").read_text()
 
 
-def test_handoff_includes_the_feed_prompt_format():
-    doc = handoff_doc(RECORDS, STATS)
-    assert "## 3. Feed prompt format" in doc
-    assert "[ANALYST PASTES DATA HERE]" in doc
-    assert "ROUTING" not in doc.split("## 3.")[1]
+def test_handoff_uses_the_tangible_lead_block_not_the_feed_prompt():
+    # Every brief follows the Tangible shape, whose LEAD block replaces the
+    # Lead Packet feed prompt (see tests/test_tangible_brief.py).
+    for mode in ("standard", "geopolitics", "legislative"):
+        doc = handoff_doc(RECORDS, STATS, mode=mode)
+        assert "## 3. Feed prompt format" not in doc
+        assert "**LEAD:**" in doc

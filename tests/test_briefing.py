@@ -1006,7 +1006,7 @@ def test_generate_brief_geopolitics_mode_returns_string():
 
 def test_generate_brief_geopolitics_mode_uses_geo_system_prompt():
     from spec1_core.briefing import generator
-    from spec1_core.briefing.templates import GEO_SYSTEM_PROMPT
+    from spec1_core.briefing.templates import TANGIBLE_GEO_SYSTEM_PROMPT
     records = [make_record()]
     stats = make_cycle_stats()
     mock_resp = make_mock_claude_response(GEO_SAMPLE_BRIEF)
@@ -1015,7 +1015,7 @@ def test_generate_brief_geopolitics_mode_uses_geo_system_prompt():
             MockClient.return_value.messages.create.return_value = mock_resp
             generator.generate_brief(records, stats, mode="geopolitics")
             call_kwargs = MockClient.return_value.messages.create.call_args[1]
-    assert call_kwargs["system"] == GEO_SYSTEM_PROMPT
+    assert call_kwargs["system"] == TANGIBLE_GEO_SYSTEM_PROMPT
 
 
 def test_build_prompt_geopolitics_mode_uses_geo_template():
@@ -1097,7 +1097,7 @@ def test_generate_brief_legislative_mode_returns_string():
 
 def test_generate_brief_legislative_mode_uses_leg_system_prompt():
     from spec1_core.briefing import generator
-    from spec1_core.briefing.templates import LEG_SYSTEM_PROMPT
+    from spec1_core.briefing.templates import TANGIBLE_LEG_SYSTEM_PROMPT
     records = [make_record()]
     stats = make_cycle_stats()
     mock_resp = make_mock_claude_response(LEG_SAMPLE_BRIEF)
@@ -1106,7 +1106,7 @@ def test_generate_brief_legislative_mode_uses_leg_system_prompt():
             MockClient.return_value.messages.create.return_value = mock_resp
             generator.generate_brief(records, stats, mode="legislative")
             call_kwargs = MockClient.return_value.messages.create.call_args[1]
-    assert call_kwargs["system"] == LEG_SYSTEM_PROMPT
+    assert call_kwargs["system"] == TANGIBLE_LEG_SYSTEM_PROMPT
 
 
 def test_build_prompt_legislative_mode_uses_leg_template():
