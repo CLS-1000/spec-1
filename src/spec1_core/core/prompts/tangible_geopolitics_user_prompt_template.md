@@ -9,10 +9,20 @@ Every record below came through the cycle's four gates (Credibility, Volume,
 Velocity, Novelty). Where a record line shows "gates=", those are the gates it
 cleared.
 
+How to read a record line:
+- Elevated means one thing: the check returned CORROBORATED or ESCALATE. Only the
+  signals listed under ELEVATED SIGNALS are elevated. A standard signal may stand
+  as its own development under its own classification; do not call it elevated.
+- check_confidence is how sure the check is of its classification, not how likely
+  the story is to be true. It is the number to print, as "check confidence".
+- blended_score mixes in source and analyst weights, and gate_score is how strongly
+  the item cleared the gates. Both are for ordering. Do not print them.
+- Do not explain these fields or counts to the reader.
+
 ELEVATED SIGNALS ({elevated_count}):
 {elevated_records}
 
-STANDARD SIGNALS — TOP 10 BY CONFIDENCE:
+STANDARD SIGNALS — TOP 10, ORDERED BY CLASSIFICATION, THEN SCORE:
 {standard_records}
 
 PSYOP / NARRATIVE DETECTION:
@@ -22,6 +32,8 @@ patterns_fired: {psyop_patterns_fired}
 
 Evidence chains ({evidence_count}):
 {evidence_chains}
+
+If psyop_classification is NOISE, leave psyop out of the brief.
 
 Write today's GEOPOLITICS & POLICY DESK Tangible from these records, in the
 exact layout the system prompt sets: masthead, metadata strip, Executive
@@ -36,6 +48,11 @@ Metadata strip values for this issue:
   Active Domains: {active_domains}
   Issue/Run ID: ISSUE {issue_number} · RUN {run_id}
 
-Use only the sources, confidence scores and gates given above.
+The 48-hour window runs from {window_start} to {window_end} PT. Under "Next 48
+hours", put only events dated inside it; a date with no time counts as inside if
+it is on or before the last day. Put later dates under "7-day outlook". The
+Executive Summary and the boxes must agree on which side of the window a date falls.
+
+Use only the sources, check confidence numbers and gates given above.
 If no signal is elevated, Priority Developments reads:
 "No signals cleared the elevated threshold this cycle." Do not pad.

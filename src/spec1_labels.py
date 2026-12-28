@@ -122,6 +122,9 @@ PSYOP_MEDIUM_RISK = "MEDIUM_RISK"
 PSYOP_LOW_RISK    = "LOW_RISK"
 PSYOP_CLEAN       = "CLEAN"
 
+# The cycle scorer's label for a score under its own candidate threshold.
+PSYOP_NOISE       = "NOISE"
+
 # ── Psyop pattern threat level ────────────────────────────────────────────────
 THREAT_HIGH   = "HIGH"
 THREAT_MEDIUM = "MEDIUM"

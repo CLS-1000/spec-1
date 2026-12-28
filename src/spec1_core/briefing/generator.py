@@ -22,7 +22,7 @@ if load_dotenv is not None:
 
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 
 from spec1_labels import BRIEF_RULE_FALLBACK_NOTE, LLM_TIER_CLAUDE_CLI, VERIF_CORROBORATED
@@ -40,7 +40,6 @@ try:
     from zoneinfo import ZoneInfo
     _PT_ZONE: object = ZoneInfo("America/Los_Angeles")
 except Exception:
-    from datetime import timedelta
     _PT_ZONE = timezone(timedelta(hours=-7))
 
 logger = logging.getLogger(__name__)
@@ -76,15 +75,19 @@ def _format_record(record: dict) -> str:
     """Format a single record for the prompt — readable, not raw JSON."""
     source = record.get("signal_source", record.get("source", "unknown"))
     pattern = record.get("pattern", "—")
-    confidence = record.get("confidence", record.get("outcome_confidence", 0.0))
     classification = record.get("outcome_classification", record.get("classification", "—"))
-    priority = record.get("opportunity_priority", "—")
+    scores = [f"check_confidence={_record_conf(record):.2f}"]
+    if record.get("outcome_confidence") is not None and record.get("confidence") is not None:
+        scores.append(f"blended_score={float(record['confidence']):.2f}")
     url = record.get("signal_url", "")
     url_str = f" | {url}" if url else ""
+    # The priority word is left out: its "ELEVATED" is a gate-score band, not the
+    # check's CORROBORATED/ESCALATE, which is what the brief calls elevated.
+    gate_score = record.get("opportunity_score")
+    gate_str = f" | gate_score={float(gate_score):.2f}" if gate_score is not None else ""
     line = (
         f"{source.upper()} | {pattern} | "
-        f"confidence={float(confidence):.2f} | classification={classification} | "
-        f"priority={priority}{url_str}"
+        f"{' | '.join(scores)} | classification={classification}{gate_str}{url_str}"
     )
     excerpt = str(record.get("signal_excerpt") or "").strip()
     reasoning = str(record.get("llm_reasoning") or "").strip()
@@ -120,6 +123,8 @@ def _build_prompt(records: list[dict], cycle_stats: dict, mode: str = "standard"
     pt_now = datetime.now(_PT_ZONE)
     date_long = pt_now.strftime("%A, %d %B %Y")
     time_pt = pt_now.strftime("%H:%M")
+    window_start = pt_now.strftime("%Y-%m-%d %H:%M")
+    window_end = (pt_now + timedelta(hours=48)).strftime("%Y-%m-%d %H:%M")
     _doms = []
     if geo_count > 0:
         _doms.append("Geopolitics")
@@ -179,6 +184,8 @@ def _build_prompt(records: list[dict], cycle_stats: dict, mode: str = "standard"
         date=date_str,
         date_long=date_long,
         time_pt=time_pt,
+        window_start=window_start,
+        window_end=window_end,
         active_domains=active_domains,
         issue_number=issue_number,
         psyop_classification=cycle_stats.get("psyop_classification", "—"),
@@ -213,8 +220,13 @@ def _lane_blocks(cycle_stats: dict) -> tuple[str, str]:
 
 
 def _record_conf(record: dict) -> float:
+    """How sure the check is of its label. ``confidence`` on a stored record is a
+    blend with source and analyst weights, so it is only the fallback."""
+    value = record.get("outcome_confidence")
+    if value is None:
+        value = record.get("confidence", 0.0)
     try:
-        return float(record.get("confidence", record.get("outcome_confidence", 0.0)))
+        return float(value)
     except (TypeError, ValueError):
         return 0.0
 

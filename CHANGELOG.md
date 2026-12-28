@@ -35,6 +35,12 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - **Model budget:** a full run sends at most 40 items to the model (`SPEC1_MAX_VERIFY`, `--max-verify`, 0 = no limit), taking every source's best item before any source's second. The rest are deferred to the next run. Triage-only runs are not limited.
 
 ### Fixed
+- **The brief stops printing numbers and dates it can't back up.** Seen in issue 1457 (2026-12-28), fixed in all three Tangibles:
+  - "Elevated" means only a CORROBORATED or ESCALATE check. The gate-score band with the same name no longer reaches the prompt, which now gets the score itself. INVESTIGATE signals and official records may still carry a lead.
+  - The confidence shown is the check's own, labelled "check confidence". It was a blend with source and analyst weights. The blend is still sent for ordering and for the legislative desk's 0.40 floor, marked not for print.
+  - The sample "(~65%)" and the instruction to calculate probabilities are gone. A percentage may appear only when a record states it.
+  - The prompt states when the 48-hour window starts and ends, and each CISA fix deadline is marked passed, inside or after it, worked out in code.
+  - A NOISE psyop measurement is left out of the brief. The psyop lane still stores it.
 - **Story leads reach the prompts file again.** The Tangible format writes leads as `LEAD:` blocks, but `spec1_prompts_<date>.md` was still filled only from `CLAUDE PROMPT` quotes, so it came out empty. Each lead is now copied there in its own words. Older briefs work as before.
 - **The brief's masthead shows its issue number.** It is picked before the brief is written, so the masthead and the PDF agree.
 - **Briefs no longer end with PDF conversion commands.** The cycle already makes the PDF. Readers still drop that section from older briefs.

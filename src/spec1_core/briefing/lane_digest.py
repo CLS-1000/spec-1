@@ -21,8 +21,11 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
+
+from spec1_labels import PSYOP_NOISE
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +63,22 @@ def _when(text: Any) -> datetime | None:
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
+def due_window(due: Any, now: datetime | None = None) -> str:
+    """Where a due date falls against the brief's 48-hour window, in Pacific time."""
+    from spec1_lanes import web
+
+    try:
+        day = date.fromisoformat(str(due)[:10])
+    except ValueError:
+        return ""
+    start = (now or web.now()).astimezone(ZoneInfo("America/Los_Angeles"))
+    if day < start.date():
+        return "already passed"
+    if day <= (start + timedelta(hours=48)).date():
+        return "inside the 48-hour window"
+    return "after the 48-hour window"
+
+
 def _fact_text(lane: str, facts: dict[str, Any]) -> str:
     parts = []
     for key in _FACT_KEYS.get(lane, ()):
@@ -71,7 +90,10 @@ def _fact_text(lane: str, facts: dict[str, Any]) -> str:
                 " · ".join(str(x) for x in v.values() if x not in (None, "")) if isinstance(v, dict) else str(v)
                 for v in value[:5]
             )
-        parts.append(f"{key}={' '.join(str(value).split())[:160]}")
+        text = f"{key}={' '.join(str(value).split())[:160]}"
+        if key == "fix_due" and (where := due_window(value)):
+            text += f" ({where})"
+        parts.append(text)
     return " | ".join(parts)
 
 
@@ -154,9 +176,15 @@ def format_lane_digest(digest: dict[str, dict[str, Any]]) -> str:
 
 
 def format_psyop_measurement(cycle_stats: dict[str, Any]) -> str:
-    """The cycle's own psyop pattern measurement, stated as a measurement."""
+    """The cycle's own psyop pattern measurement, stated as a measurement.
+
+    A NOISE result is under the scorer's own threshold, so the brief gets nothing
+    to print. The psyop lane still stores it.
+    """
     if "psyop_classification" not in cycle_stats:
         return "(not measured this run)"
+    if cycle_stats["psyop_classification"] == PSYOP_NOISE:
+        return "(below the reporting threshold this run: leave psyop out of the brief)"
     chains = cycle_stats.get("psyop_evidence_chains") or []
     lines = [
         f"Label: {cycle_stats.get('psyop_classification')} · score {cycle_stats.get('psyop_score')}"
