@@ -658,6 +658,12 @@ def run_cycle(
 
     # ── Briefing ──────────────────────────────────────────────────────────────
     brief_md = ''
+    # Picked before the brief is written, so its masthead and the PDF agree.
+    try:
+        from spec1_core.tools.publication_generator import next_issue_number
+        stats["issue_number"] = next_issue_number()
+    except Exception as exc:
+        logger.warning("Could not pick an issue number: %s", exc)
     try:
         from spec1_core.briefing.generator import generate_brief
         from spec1_core.briefing.writer import write_brief
@@ -734,6 +740,7 @@ def run_cycle(
             records=top_records,
             brief_text=brief_md,
             cycle_stats=stats,
+            issue_number=stats.get("issue_number"),
         )
         stats['publication_path'] = pub_path
         logger.info('Publication PDF generated: %s', pub_path)

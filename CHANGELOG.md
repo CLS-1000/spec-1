@@ -33,6 +33,9 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - **Model budget:** a full run sends at most 40 items to the model (`SPEC1_MAX_VERIFY`, `--max-verify`, 0 = no limit), taking every source's best item before any source's second. The rest are deferred to the next run. Triage-only runs are not limited.
 
 ### Fixed
+- **Story leads reach the prompts file again.** The Tangible format writes leads as `LEAD:` blocks, but `spec1_prompts_<date>.md` was still filled only from `CLAUDE PROMPT` quotes, so it came out empty. Each lead is now copied there in its own words. Older briefs work as before.
+- **The brief's masthead shows its issue number.** It is picked before the brief is written, so the masthead and the PDF agree.
+- **Briefs no longer end with PDF conversion commands.** The cycle already makes the PDF. Readers still drop that section from older briefs.
 - **The congress brief no longer invents records.** When the FEC, LDA or Senate disclosure request failed, `cls_congress` returned a made-up donation, lobbying contact or board seat for a real senator, marked `HARD_RECORD`. A failed source now returns no records, and `POST /api/v1/congress_brief/cycle` names it in `failed_sources`.
 - **`confidence` now has one meaning:** how sure the check is that the classification it chose is right. The verifier's instructions never said, so the model answered differently from item to item: on 2026-12-25 archived items ranged from 0.02 to 0.95. Records stored before this change mix meanings, so leave them out of calibration.
 - **Top records are picked by label first, then confidence** (`intelligence/ranking.py`), in the daily brief, the rule-based brief and the world brief. Before, an item that surely belonged in ARCHIVE could lead the list. Archived records no longer become leads.
