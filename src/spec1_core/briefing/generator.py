@@ -31,9 +31,11 @@ from spec1_core.briefing.templates import (
     GEO_USER_PROMPT_TEMPLATE,
     LEG_SYSTEM_PROMPT,
     LEG_USER_PROMPT_TEMPLATE,
+    TANGIBLE_SYSTEM_PROMPT,
+    TANGIBLE_USER_PROMPT_TEMPLATE,
 )
 from spec1_core.intelligence.ranking import reading_order
-from spec1_core.briefing.brief_package_templates import BRIEF_SYSTEM, BRIEF_USER, LEAD_PACKET_USER
+from spec1_core.briefing.brief_package_templates import LEAD_PACKET_USER
 
 try:
     from zoneinfo import ZoneInfo
@@ -160,7 +162,7 @@ def _build_prompt(records: list[dict], cycle_stats: dict, mode: str = "standard"
     elif mode == "legislative":
         tmpl = LEG_USER_PROMPT_TEMPLATE
     else:
-        tmpl = BRIEF_USER
+        tmpl = _tangible_part(TANGIBLE_USER_PROMPT_TEMPLATE, "tangible_brief_user_prompt_template.md")
 
     return tmpl.format(
         run_id=cycle_stats.get("run_id", "—"),
@@ -324,8 +326,20 @@ def build_brief_prompts(records: list[dict], cycle_stats: dict, mode: str = "sta
     elif mode == "legislative":
         sys_prompt = LEG_SYSTEM_PROMPT
     else:
-        sys_prompt = BRIEF_SYSTEM
+        sys_prompt = _tangible_part(TANGIBLE_SYSTEM_PROMPT, "tangible_brief_system_prompt.md")
     return sys_prompt, _build_prompt(records, cycle_stats, mode=mode)
+
+
+def _tangible_part(text: str, filename: str) -> str:
+    """Return a Tangible prompt file's text, or raise if it did not load.
+
+    The standard brief is always a Tangible. With the file missing there is no
+    format to follow, so the prompt build fails and the caller writes the
+    rule-based brief, which is marked as not written by a model.
+    """
+    if not text.strip():
+        raise RuntimeError(f"Tangible prompt file core/prompts/{filename} is missing or empty")
+    return text
 
 
 def _feed_prompt_format() -> str:
@@ -364,7 +378,7 @@ def handoff_doc(records: list[dict], cycle_stats: dict, mode: str = "standard") 
         "---\n\n"
         f"## 2. This run\n\n{user_prompt.strip()}\n"
         + (f"\n---\n\n## 3. Feed prompt format (every Story Lead carries one)\n\n{feed}"
-           if (feed := _feed_prompt_format()) else "")
+           if mode in ("geopolitics", "legislative") and (feed := _feed_prompt_format()) else "")
     )
 
 
@@ -393,7 +407,8 @@ def generate_brief(records: list[dict], cycle_stats: dict, mode: str = "standard
     string; prompts_text is still populated when available.
     Never raises.
 
-    mode: "standard" (default SPEC-1 brief), "geopolitics" (Geopolitics & Policy Desk),
+    mode: "standard" (default SPEC-1 brief, written as a Tangible in the format of
+          core/prompts/tangible_brief_system_prompt.md), "geopolitics" (Geopolitics & Policy Desk),
           or "legislative" (Legislative & Judicial Desk).
           Legislative mode is triggered by cls_legislative when that module
           feeds into the brief pipeline. Not yet auto-triggered by cycle.py.

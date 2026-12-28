@@ -60,7 +60,9 @@ def test_cli_handoff_writes_file_and_skips_claude(tmp_path, monkeypatch):
 
 
 def test_handoff_includes_the_feed_prompt_format():
-    doc = handoff_doc(RECORDS, STATS)
+    # The desk modes keep the Lead Packet feed prompt; the standard brief is a
+    # Tangible with its own LEAD block (see tests/test_tangible_brief.py).
+    doc = handoff_doc(RECORDS, STATS, mode="geopolitics")
     assert "## 3. Feed prompt format" in doc
     assert "[ANALYST PASTES DATA HERE]" in doc
     assert "ROUTING" not in doc.split("## 3.")[1]

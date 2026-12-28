@@ -174,6 +174,14 @@ _LEG_TEMPLATE_FALLBACK = _TEMPLATE_FALLBACK.replace(
 LEG_SYSTEM_PROMPT: str = _load("legislative_system_prompt.md", _LEG_SYSTEM_FALLBACK)
 LEG_USER_PROMPT_TEMPLATE: str = _load("legislative_user_prompt_template.md", _LEG_TEMPLATE_FALLBACK)
 
+# ── Tangible (the standard daily brief; Matthew's format, 2026-12-28) ─────────
+# The WSB issue 597 layout: spaced masthead, metadata strip, executive summary,
+# priority developments with a trajectory box each, LEAD blocks. No inline
+# fallback: if the file is missing the prompt build fails and the cycle writes
+# the rule-based brief, which says plainly that no model wrote it.
+TANGIBLE_SYSTEM_PROMPT: str = _load("tangible_brief_system_prompt.md", "")
+TANGIBLE_USER_PROMPT_TEMPLATE: str = _load("tangible_brief_user_prompt_template.md", "")
+
 
 # ── Verifier Prompt ───────────────────────────────────────────────────────────
 # Used by spec1_core/investigation/verifier.py

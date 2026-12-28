@@ -1,0 +1,98 @@
+"""The standard brief is written as a Tangible: Matthew's WSB issue 597 format."""
+
+from __future__ import annotations
+
+import pytest
+
+from spec1_core.briefing import generator
+from spec1_core.briefing.generator import build_brief_prompts, generate_brief, handoff_doc
+from spec1_labels import BRIEF_RULE_FALLBACK_NOTE
+
+RECORDS = [
+    {"run_id": "run-t1", "record_id": "r1", "signal_source": "38_north", "classification": "ESCALATE",
+     "confidence": 0.74, "signal_url": "https://example.org/a",
+     "pattern": "[HIGH] DPRK-Russia labor transfer | gates=credibility+volume+velocity+novelty"},
+    {"run_id": "run-t1", "record_id": "r2", "signal_source": "rand", "classification": "MONITOR",
+     "confidence": 0.41, "signal_url": "https://example.org/b", "pattern": "AI targeting doctrine review"},
+]
+STATS = {"run_id": "run-t1", "finished_at": "2026-12-28T06:00:00+00:00", "records_stored": 2,
+         "issue_number": 597}
+
+MASTHEAD = "W O R L D   S T A T E   B R I E F"
+
+
+def test_standard_system_prompt_is_the_tangible_prompt():
+    sys_prompt, _ = build_brief_prompts(RECORDS, STATS)
+    assert sys_prompt.startswith("# SYSTEM PROMPT: TANGIBLE INTELLIGENCE BRIEF GENERATOR")
+    for part in (MASTHEAD, "GEOPOLITICAL INTELLIGENCE · DAILY ANALYSIS", "┌─ TRAJECTORY ASSESSMENT",
+                 "**LEAD:**", "**Who to Call / Request:**", "strictly grounded in provided data"):
+        assert part in sys_prompt
+
+
+def test_user_prompt_carries_the_records_and_metadata():
+    _, user_prompt = build_brief_prompts(RECORDS, STATS)
+    assert "ELEVATED SIGNALS (1)" in user_prompt
+    assert "38_NORTH" in user_prompt and "confidence=0.74" in user_prompt
+    assert "gates=credibility+volume+velocity+novelty" in user_prompt
+    assert "ISSUE 597 · RUN run-t1" in user_prompt
+    assert "{" not in user_prompt  # every placeholder was filled
+
+
+def test_desk_modes_keep_their_own_prompts():
+    for mode in ("geopolitics", "legislative"):
+        sys_prompt, _ = build_brief_prompts(RECORDS, STATS, mode=mode)
+        assert "TANGIBLE" not in sys_prompt
+
+
+def test_standard_handoff_uses_the_tangible_prompt_without_feed_prompt_section():
+    doc = handoff_doc(RECORDS, STATS)
+    assert "TANGIBLE INTELLIGENCE BRIEF GENERATOR" in doc
+    assert "## 3. Feed prompt format" not in doc
+
+
+def test_missing_prompt_file_falls_back_to_marked_rule_brief(monkeypatch):
+    monkeypatch.setattr(generator, "TANGIBLE_SYSTEM_PROMPT", "")
+    with pytest.raises(RuntimeError):
+        build_brief_prompts(RECORDS, STATS)
+    stats = dict(STATS)
+    brief, prompts = generate_brief(RECORDS, stats)
+    assert stats.get("brief_fallback") is True
+    assert BRIEF_RULE_FALLBACK_NOTE in brief and MASTHEAD not in brief
+    assert prompts == ""
+
+
+def test_rule_fallback_never_looks_like_a_tangible(monkeypatch):
+    # No model answers: the brief must say so and must not carry the masthead.
+    monkeypatch.setenv("SPEC1_LLM_ROUTE_BRIEF", "local,rules")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+    class _NoLocal:
+        def chat(self, *a, **k):
+            raise RuntimeError("no local model")
+
+    import spec1_core.llm.fallback_client as fc
+    monkeypatch.setattr(fc, "LocalTier3Client", _NoLocal)
+    stats = dict(STATS)
+    brief, prompts = generate_brief(RECORDS, stats)
+    assert stats.get("brief_fallback") is True
+    assert "AI brief unavailable" in brief and BRIEF_RULE_FALLBACK_NOTE in brief
+    assert MASTHEAD not in brief
+    assert "TANGIBLE" in prompts  # the prompt that would have gone out is still kept
+
+
+def test_model_brief_is_returned_as_written(monkeypatch):
+    monkeypatch.setenv("SPEC1_LLM_ROUTE_BRIEF", "local,rules")
+    tangible = MASTHEAD + "\n" + ("Analysis sentence with named actors and mechanisms. " * 60)
+    seen = {}
+
+    class _Local:
+        def chat(self, user_prompt, system_prompt=None):
+            seen["system"] = system_prompt
+            return tangible
+
+    import spec1_core.llm.fallback_client as fc
+    monkeypatch.setattr(fc, "LocalTier3Client", _Local)
+    stats = dict(STATS)
+    brief, _ = generate_brief(RECORDS, stats)
+    assert brief == tangible and stats["brief_backend"] == "local"
+    assert seen["system"].startswith("# SYSTEM PROMPT: TANGIBLE")
