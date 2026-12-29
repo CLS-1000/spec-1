@@ -1,0 +1,365 @@
+2026-12-29T20:40:22Z [INFO] __main__: LLM config: ollama_model=llama3.2:triage (source=default, Llama 3.2 Community License — commercial use: yes (subject to Meta MAU terms).) | chat_model=llama3.2:3b (source=default) | ollama_url=http://localhost:11434 (source=default) | timeouts=180s/600s | claude=claude-haiku-5-5/claude-sonnet-5-5 [inactive (no ANTHROPIC_API_KEY)]
+2026-12-29T20:40:22Z [INFO] __main__: LLM config: ollama_model=llama3.2:triage (source=default, Llama 3.2 Community License — commercial use: yes (subject to Meta MAU terms).) | chat_model=llama3.2:3b (source=default) | ollama_url=http://localhost:11434 (source=default) | timeouts=180s/600s | claude=claude-haiku-5-5/claude-sonnet-5-5 [inactive (no ANTHROPIC_API_KEY)]
+2026-12-29T20:40:22Z [INFO] __main__: Resolved intelligence store path: /home/runner/work/spec-1/spec-1/spec1_intelligence.jsonl
+2026-12-29T20:40:22Z [INFO] __main__: Resolved intelligence store path: /home/runner/work/spec-1/spec-1/spec1_intelligence.jsonl
+2026-12-29T20:40:22Z [INFO] cls_db.migrate: 0 migration(s) applied
+2026-12-29T20:40:22Z [INFO] cls_db.migrate: 0 migration(s) applied
+
+============================================================
+  SPEC-1 Intelligence Engine — Cycle Start
+  run_id    : run-1bfbabb068e0
+  environment: production
+  store     : /home/runner/work/spec-1/spec-1/spec1_intelligence.jsonl
+  started   : 2026-12-29T20:40:22.287940+00:00
+  mode      : triage-only (no model)
+============================================================
+
+[1/7] Harvesting RSS feeds...
+      - war_on_the_rocks: https://warontherocks.com/feed/
+      - cipher_brief: https://www.thecipherbrief.com/feed
+      - just_security: https://www.justsecurity.org/feed/
+      - rand: https://www.rand.org/blog.xml
+      - atlantic_council: https://www.atlanticcouncil.org/feed/
+      - defense_one: https://www.defenseone.com/rss/all/
+      - 38_north: https://www.38north.org/feed/
+      - nk_news: https://www.nknews.org/feed/
+      - csis_korea: https://beyondparallel.csis.org/feed/
+      - yonhap: https://en.yna.co.kr/RSS/news.xml
+      - lawfare: https://www.lawfaremedia.org/feeds/articles
+      - propublica: https://www.propublica.org/feeds/propublica/main
+      - politico: https://rss.politico.com/politics-news.xml
+      - bellingcat: https://www.bellingcat.com/feed/
+      - crisis_group: https://www.crisisgroup.org/rss.xml
+      - rusi: https://www.rusi.org/rss/latest-commentary.xml
+      - chatham_house: https://www.chathamhouse.org/path/whatsnew.xml
+      - ecfr: https://ecfr.eu/feed/
+      - aspi_strategist: https://www.aspistrategist.org.au/feed/
+      - lowy_interpreter: https://www.lowyinstitute.org/the-interpreter/rss.xml
+      - arms_control_association: https://www.armscontrol.org/rss.xml
+      - stimson: https://www.stimson.org/feed/
+      - small_wars_journal: https://smallwarsjournal.com/feed/
+      - breaking_defense: https://breakingdefense.com/feed/
+      - defense_news: https://www.defensenews.com/arc/outboundfeeds/rss/?outputType=xml
+      - usni_news: https://news.usni.org/feed
+      - long_war_journal: https://www.longwarjournal.org/feed
+      - military_times: https://www.militarytimes.com/arc/outboundfeeds/rss/?outputType=xml
+      - task_and_purpose: https://taskandpurpose.com/feed/
+      - foreign_policy: https://foreignpolicy.com/feed/
+      - the_diplomat: https://thediplomat.com/feed/
+      - bbc_world: https://feeds.bbci.co.uk/news/world/rss.xml
+      - guardian_world: https://www.theguardian.com/world/rss
+      - npr_world: https://feeds.npr.org/1004/rss.xml
+      - dw: https://rss.dw.com/rdf/rss-en-world
+      - france24: https://www.france24.com/en/rss
+      - rferl: https://www.rferl.org/api/
+      - meduza: https://meduza.io/rss/en/all
+      - kyiv_independent: https://kyivindependent.com/news-archive/rss/
+      - daily_nk: https://www.dailynk.com/english/feed/
+      - npr_politics: https://feeds.npr.org/1014/rss.xml
+      - roll_call: https://rollcall.com/feed/
+      - scotusblog: https://www.scotusblog.com/feed/
+      - courthouse_news: https://www.courthousenews.com/feed/
+      - occrp: https://www.occrp.org/en/feed
+      - icij: https://www.icij.org/feed/
+      - the_intercept: https://theintercept.com/feed/?lang=en
+      - us_doj: https://www.justice.gov/news/rss?type=press_release
+      - us_state_department: https://www.state.gov/rss-feed/press-releases/feed/
+      - us_defense_department: https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=1&Site=945&max=10
+      - gao: https://www.gao.gov/rss/reports.xml
+      - cisa: https://www.cisa.gov/cybersecurity-advisories/all.xml
+      - un_news: https://news.un.org/feed/subscribe/en/news/all/rss.xml
+      - krebs_on_security: https://krebsonsecurity.com/feed/
+      - the_record: https://therecord.media/feed/
+      - cyberscoop: https://cyberscoop.com/feed/
+      - citizen_lab: https://citizenlab.ca/feed/
+      - dfrlab: https://dfrlab.org/feed/
+      - euvsdisinfo: https://euvsdisinfo.eu/feed/
+      - opb: https://www.opb.org/arc/outboundfeeds/rss/?outputType=xml
+      - oregon_capital_chronicle: https://oregoncapitalchronicle.com/feed/
+      - stateline: https://www.stateline.org/feed/
+2026-12-29T20:40:40Z [WARNING] spec1_core.signal.harvester: Failed to parse feed us_state_department: <unknown>:9:86: not well-formed (invalid token) (skipping)
+      [WARN] Feed error — us_state_department: no items returned: the site refused the request (HTTP 403)
+      Harvested 2124 signals from 62 feeds
+
+[2/7] Parsing 2124 signals...
+      Parsed 2124 signals
+
+[Psyop] Scoring signal batch for psyop patterns...
+      Psyop score=2 class=NOISE patterns=['NARRATIVE_CLUSTER'] evidence_chains=1
+
+[3/7] Scoring through 4 gates (credibility/volume/velocity/novelty)...
+      Opportunities: 185 | Blocked: 1150 | Already stored: 789
+      Priority breakdown:
+        ELEVATED: 78
+        STANDARD: 106
+        MONITOR: 1
+
+[4/7] Generating investigations...
+[5/7] Verifying investigations...
+[6/7] Analyzing into intelligence records...
+[7/7] Writing to JSONL store: /home/runner/work/spec-1/spec-1/spec1_intelligence.jsonl
+
+  [001] [ELEVATED] score=0.750 class=INVESTIGATE    conf=0.42 tier=rule_based src=war_on_the_rocks
+  [002] [STANDARD] score=0.700 class=INVESTIGATE    conf=0.38 tier=rule_based src=war_on_the_rocks
+  [003] [ELEVATED] score=0.896 class=ESCALATE       conf=0.60 tier=rule_based src=cipher_brief
+  [004] [ELEVATED] score=0.860 class=INVESTIGATE    conf=0.38 tier=rule_based src=just_security
+  [005] [ELEVATED] score=0.905 class=ESCALATE       conf=0.60 tier=rule_based src=just_security
+  [006] [STANDARD] score=0.710 class=INVESTIGATE    conf=0.38 tier=rule_based src=just_security
+  [007] [STANDARD] score=0.626 class=INVESTIGATE    conf=0.42 tier=rule_based src=atlantic_council
+  [008] [STANDARD] score=0.701 class=INVESTIGATE    conf=0.42 tier=rule_based src=atlantic_council
+  [009] [STANDARD] score=0.720 class=INVESTIGATE    conf=0.38 tier=rule_based src=nk_news
+  [010] [STANDARD] score=0.660 class=INVESTIGATE    conf=0.38 tier=rule_based src=nk_news
+  [011] [STANDARD] score=0.660 class=INVESTIGATE    conf=0.38 tier=rule_based src=nk_news
+  [012] [STANDARD] score=0.651 class=INVESTIGATE    conf=0.38 tier=rule_based src=yonhap
+  [013] [ELEVATED] score=0.856 class=INVESTIGATE    conf=0.42 tier=rule_based src=lawfare
+  [014] [ELEVATED] score=0.800 class=INVESTIGATE    conf=0.38 tier=rule_based src=propublica
+  [015] [ELEVATED] score=0.800 class=INVESTIGATE    conf=0.42 tier=rule_based src=propublica
+  [016] [ELEVATED] score=0.848 class=INVESTIGATE    conf=0.46 tier=rule_based src=politico
+  [017] [ELEVATED] score=0.884 class=INVESTIGATE    conf=0.38 tier=rule_based src=politico
+  [018] [STANDARD] score=0.701 class=INVESTIGATE    conf=0.38 tier=rule_based src=aspi_strategist
+  [019] [STANDARD] score=0.576 class=INVESTIGATE    conf=0.38 tier=rule_based src=aspi_strategist
+  [020] [STANDARD] score=0.704 class=INVESTIGATE    conf=0.38 tier=rule_based src=breaking_defense
+  [021] [STANDARD] score=0.579 class=INVESTIGATE    conf=0.38 tier=rule_based src=breaking_defense
+  [022] [ELEVATED] score=0.890 class=ESCALATE       conf=0.60 tier=rule_based src=defense_news
+  [023] [ELEVATED] score=0.949 class=ESCALATE       conf=0.70 tier=rule_based src=defense_news
+  [024] [ELEVATED] score=0.940 class=INVESTIGATE    conf=0.38 tier=rule_based src=defense_news
+  [025] [ELEVATED] score=0.899 class=INVESTIGATE    conf=0.46 tier=rule_based src=defense_news
+  [026] [ELEVATED] score=0.899 class=ESCALATE       conf=0.55 tier=rule_based src=defense_news
+  [027] [ELEVATED] score=0.961 class=INVESTIGATE    conf=0.38 tier=rule_based src=usni_news
+  [028] [ELEVATED] score=0.911 class=ESCALATE       conf=0.55 tier=rule_based src=usni_news
+  [029] [ELEVATED] score=0.861 class=ESCALATE       conf=0.65 tier=rule_based src=usni_news
+  [030] [STANDARD] score=0.744 class=INVESTIGATE    conf=0.46 tier=rule_based src=long_war_journal
+  [031] [ELEVATED] score=0.881 class=ESCALATE       conf=0.60 tier=rule_based src=military_times
+  [032] [ELEVATED] score=0.895 class=INVESTIGATE    conf=0.38 tier=rule_based src=military_times
+  [033] [ELEVATED] score=0.940 class=ESCALATE       conf=0.55 tier=rule_based src=military_times
+  [034] [ELEVATED] score=0.785 class=INVESTIGATE    conf=0.38 tier=rule_based src=military_times
+  [035] [ELEVATED] score=0.940 class=ESCALATE       conf=0.70 tier=rule_based src=military_times
+  [036] [STANDARD] score=0.620 class=INVESTIGATE    conf=0.38 tier=rule_based src=military_times
+  [037] [ELEVATED] score=0.890 class=INVESTIGATE    conf=0.46 tier=rule_based src=military_times
+  [038] [ELEVATED] score=0.890 class=ESCALATE       conf=0.55 tier=rule_based src=military_times
+  [039] [ELEVATED] score=0.889 class=ESCALATE       conf=0.55 tier=rule_based src=task_and_purpose
+  [040] [STANDARD] score=0.704 class=INVESTIGATE    conf=0.38 tier=rule_based src=foreign_policy
+  [041] [STANDARD] score=0.629 class=INVESTIGATE    conf=0.38 tier=rule_based src=foreign_policy
+  [042] [STANDARD] score=0.654 class=INVESTIGATE    conf=0.38 tier=rule_based src=foreign_policy
+  [043] [STANDARD] score=0.579 class=INVESTIGATE    conf=0.38 tier=rule_based src=foreign_policy
+  [044] [STANDARD] score=0.579 class=INVESTIGATE    conf=0.38 tier=rule_based src=foreign_policy
+  [045] [STANDARD] score=0.570 class=INVESTIGATE    conf=0.38 tier=rule_based src=the_diplomat
+  [046] [STANDARD] score=0.570 class=INVESTIGATE    conf=0.38 tier=rule_based src=the_diplomat
+  [047] [STANDARD] score=0.716 class=ESCALATE       conf=0.55 tier=rule_based src=bbc_world
+  [048] [STANDARD] score=0.591 class=INVESTIGATE    conf=0.38 tier=rule_based src=bbc_world
+  [049] [STANDARD] score=0.591 class=INVESTIGATE    conf=0.38 tier=rule_based src=bbc_world
+  [050] [STANDARD] score=0.666 class=INVESTIGATE    conf=0.38 tier=rule_based src=bbc_world
+  [051] [STANDARD] score=0.660 class=INVESTIGATE    conf=0.38 tier=rule_based src=guardian_world
+  [052] [STANDARD] score=0.735 class=ESCALATE       conf=0.65 tier=rule_based src=guardian_world
+  [053] [STANDARD] score=0.735 class=ESCALATE       conf=0.60 tier=rule_based src=guardian_world
+  [054] [STANDARD] score=0.660 class=INVESTIGATE    conf=0.38 tier=rule_based src=guardian_world
+  [055] [STANDARD] score=0.610 class=ESCALATE       conf=0.55 tier=rule_based src=guardian_world
+  [056] [STANDARD] score=0.610 class=INVESTIGATE    conf=0.38 tier=rule_based src=guardian_world
+  [057] [STANDARD] score=0.610 class=INVESTIGATE    conf=0.38 tier=rule_based src=guardian_world
+  [058] [STANDARD] score=0.685 class=INVESTIGATE    conf=0.42 tier=rule_based src=guardian_world
+  [059] [STANDARD] score=0.685 class=INVESTIGATE    conf=0.38 tier=rule_based src=guardian_world
+  [060] [STANDARD] score=0.620 class=INVESTIGATE    conf=0.38 tier=rule_based src=guardian_world
+  [061] [STANDARD] score=0.735 class=INVESTIGATE    conf=0.42 tier=rule_based src=guardian_world
+  [062] [STANDARD] score=0.735 class=INVESTIGATE    conf=0.42 tier=rule_based src=guardian_world
+  [063] [STANDARD] score=0.735 class=ESCALATE       conf=0.55 tier=rule_based src=guardian_world
+  [064] [STANDARD] score=0.735 class=INVESTIGATE    conf=0.38 tier=rule_based src=guardian_world
+  [065] [STANDARD] score=0.735 class=INVESTIGATE    conf=0.38 tier=rule_based src=guardian_world
+  [066] [STANDARD] score=0.635 class=INVESTIGATE    conf=0.38 tier=rule_based src=npr_world
+  [067] [STANDARD] score=0.635 class=INVESTIGATE    conf=0.38 tier=rule_based src=npr_world
+  [068] [STANDARD] score=0.660 class=INVESTIGATE    conf=0.38 tier=rule_based src=npr_world
+  [069] [STANDARD] score=0.585 class=INVESTIGATE    conf=0.38 tier=rule_based src=npr_world
+  [070] [STANDARD] score=0.585 class=ESCALATE       conf=0.55 tier=rule_based src=npr_world
+  [071] [STANDARD] score=0.585 class=INVESTIGATE    conf=0.38 tier=rule_based src=npr_world
+  [072] [STANDARD] score=0.585 class=INVESTIGATE    conf=0.38 tier=rule_based src=npr_world
+  [073] [STANDARD] score=0.625 class=INVESTIGATE    conf=0.38 tier=rule_based src=npr_world
+  [074] [STANDARD] score=0.660 class=INVESTIGATE    conf=0.38 tier=rule_based src=npr_world
+  [075] [STANDARD] score=0.626 class=INVESTIGATE    conf=0.38 tier=rule_based src=dw
+  [076] [STANDARD] score=0.576 class=INVESTIGATE    conf=0.38 tier=rule_based src=dw
+  [077] [STANDARD] score=0.695 class=INVESTIGATE    conf=0.38 tier=rule_based src=france24
+  [078] [ELEVATED] score=0.795 class=ESCALATE       conf=0.60 tier=rule_based src=france24
+  [079] [ELEVATED] score=0.795 class=ESCALATE       conf=0.60 tier=rule_based src=france24
+  [080] [STANDARD] score=0.735 class=INVESTIGATE    conf=0.38 tier=rule_based src=france24
+  [081] [STANDARD] score=0.620 class=INVESTIGATE    conf=0.38 tier=rule_based src=france24
+  [082] [STANDARD] score=0.695 class=INVESTIGATE    conf=0.42 tier=rule_based src=france24
+  [083] [STANDARD] score=0.695 class=INVESTIGATE    conf=0.38 tier=rule_based src=france24
+  [084] [STANDARD] score=0.735 class=INVESTIGATE    conf=0.38 tier=rule_based src=france24
+  [085] [STANDARD] score=0.695 class=ESCALATE       conf=0.55 tier=rule_based src=france24
+  [086] [STANDARD] score=0.570 class=INVESTIGATE    conf=0.38 tier=rule_based src=france24
+  [087] [STANDARD] score=0.570 class=ESCALATE       conf=0.55 tier=rule_based src=france24
+  [088] [STANDARD] score=0.685 class=INVESTIGATE    conf=0.38 tier=rule_based src=france24
+  [089] [STANDARD] score=0.570 class=INVESTIGATE    conf=0.38 tier=rule_based src=france24
+  [090] [STANDARD] score=0.645 class=ESCALATE       conf=0.65 tier=rule_based src=france24
+  [091] [STANDARD] score=0.685 class=ESCALATE       conf=0.55 tier=rule_based src=france24
+  [092] [STANDARD] score=0.570 class=INVESTIGATE    conf=0.38 tier=rule_based src=france24
+  [093] [STANDARD] score=0.620 class=INVESTIGATE    conf=0.38 tier=rule_based src=rferl
+  [094] [STANDARD] score=0.645 class=INVESTIGATE    conf=0.38 tier=rule_based src=rferl
+  [095] [STANDARD] score=0.570 class=INVESTIGATE    conf=0.38 tier=rule_based src=rferl
+  [096] [STANDARD] score=0.570 class=INVESTIGATE    conf=0.38 tier=rule_based src=rferl
+  [097] [STANDARD] score=0.570 class=INVESTIGATE    conf=0.38 tier=rule_based src=rferl
+  [098] [STANDARD] score=0.645 class=INVESTIGATE    conf=0.38 tier=rule_based src=rferl
+  [099] [STANDARD] score=0.570 class=INVESTIGATE    conf=0.38 tier=rule_based src=rferl
+  [100] [MONITOR ] score=0.520 class=INVESTIGATE    conf=0.38 tier=rule_based src=rferl
+  [101] [ELEVATED] score=0.845 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [102] [ELEVATED] score=0.845 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [103] [ELEVATED] score=0.940 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [104] [ELEVATED] score=0.940 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [105] [ELEVATED] score=0.854 class=ESCALATE       conf=0.65 tier=rule_based src=meduza
+  [106] [ELEVATED] score=0.904 class=INVESTIGATE    conf=0.42 tier=rule_based src=meduza
+  [107] [ELEVATED] score=0.845 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [108] [ELEVATED] score=0.863 class=INVESTIGATE    conf=0.42 tier=rule_based src=meduza
+  [109] [ELEVATED] score=0.872 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [110] [ELEVATED] score=0.785 class=INVESTIGATE    conf=0.42 tier=rule_based src=meduza
+  [111] [ELEVATED] score=0.785 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [112] [ELEVATED] score=0.854 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [113] [STANDARD] score=0.735 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [114] [ELEVATED] score=0.854 class=INVESTIGATE    conf=0.42 tier=rule_based src=meduza
+  [115] [ELEVATED] score=0.872 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [116] [ELEVATED] score=0.831 class=ESCALATE       conf=0.55 tier=rule_based src=meduza
+  [117] [ELEVATED] score=0.890 class=INVESTIGATE    conf=0.42 tier=rule_based src=meduza
+  [118] [ELEVATED] score=0.854 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [119] [STANDARD] score=0.735 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [120] [ELEVATED] score=0.804 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [121] [STANDARD] score=0.735 class=INVESTIGATE    conf=0.42 tier=rule_based src=meduza
+  [122] [STANDARD] score=0.735 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [123] [STANDARD] score=0.735 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [124] [ELEVATED] score=0.831 class=INVESTIGATE    conf=0.46 tier=rule_based src=meduza
+  [125] [STANDARD] score=0.689 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [126] [STANDARD] score=0.689 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [127] [STANDARD] score=0.689 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [128] [STANDARD] score=0.689 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [129] [STANDARD] score=0.689 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [130] [STANDARD] score=0.689 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [131] [STANDARD] score=0.639 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [132] [STANDARD] score=0.749 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [133] [STANDARD] score=0.564 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [134] [STANDARD] score=0.639 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [135] [STANDARD] score=0.639 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [136] [ELEVATED] score=0.880 class=INVESTIGATE    conf=0.38 tier=rule_based src=daily_nk
+  [137] [ELEVATED] score=0.889 class=INVESTIGATE    conf=0.46 tier=rule_based src=daily_nk
+  [138] [ELEVATED] score=0.857 class=INVESTIGATE    conf=0.38 tier=rule_based src=daily_nk
+  [139] [STANDARD] score=0.700 class=INVESTIGATE    conf=0.38 tier=rule_based src=npr_politics
+  [140] [STANDARD] score=0.719 class=INVESTIGATE    conf=0.38 tier=rule_based src=roll_call
+  [141] [ELEVATED] score=0.854 class=INVESTIGATE    conf=0.42 tier=rule_based src=roll_call
+  [142] [ELEVATED] score=0.919 class=INVESTIGATE    conf=0.38 tier=rule_based src=scotusblog
+  [143] [ELEVATED] score=0.809 class=INVESTIGATE    conf=0.38 tier=rule_based src=scotusblog
+  [144] [STANDARD] score=0.684 class=INVESTIGATE    conf=0.38 tier=rule_based src=scotusblog
+  [145] [ELEVATED] score=0.769 class=INVESTIGATE    conf=0.38 tier=rule_based src=courthouse_news
+  [146] [STANDARD] score=0.744 class=INVESTIGATE    conf=0.38 tier=rule_based src=courthouse_news
+  [147] [ELEVATED] score=0.904 class=INVESTIGATE    conf=0.38 tier=rule_based src=courthouse_news
+  [148] [ELEVATED] score=0.794 class=INVESTIGATE    conf=0.42 tier=rule_based src=courthouse_news
+  [149] [ELEVATED] score=0.769 class=INVESTIGATE    conf=0.42 tier=rule_based src=courthouse_news
+  [150] [ELEVATED] score=0.949 class=ESCALATE       conf=0.60 tier=rule_based src=courthouse_news
+  [151] [STANDARD] score=0.719 class=INVESTIGATE    conf=0.42 tier=rule_based src=courthouse_news
+  [152] [ELEVATED] score=0.830 class=INVESTIGATE    conf=0.42 tier=rule_based src=the_intercept
+  [153] [STANDARD] score=0.685 class=INVESTIGATE    conf=0.38 tier=rule_based src=us_doj
+  [154] [STANDARD] score=0.610 class=INVESTIGATE    conf=0.38 tier=rule_based src=us_doj
+  [155] [STANDARD] score=0.645 class=INVESTIGATE    conf=0.38 tier=rule_based src=us_doj
+  [156] [STANDARD] score=0.570 class=INVESTIGATE    conf=0.38 tier=rule_based src=us_doj
+  [157] [STANDARD] score=0.570 class=INVESTIGATE    conf=0.38 tier=rule_based src=us_doj
+  [158] [STANDARD] score=0.645 class=INVESTIGATE    conf=0.42 tier=rule_based src=us_doj
+  [159] [STANDARD] score=0.685 class=INVESTIGATE    conf=0.42 tier=rule_based src=us_doj
+  [160] [STANDARD] score=0.605 class=INVESTIGATE    conf=0.38 tier=rule_based src=us_defense_department
+  [161] [ELEVATED] score=0.893 class=ESCALATE       conf=0.55 tier=rule_based src=gao
+  [162] [STANDARD] score=0.740 class=INVESTIGATE    conf=0.38 tier=rule_based src=gao
+  [163] [ELEVATED] score=0.828 class=INVESTIGATE    conf=0.46 tier=rule_based src=cisa
+  [164] [STANDARD] score=0.645 class=ESCALATE       conf=0.55 tier=rule_based src=un_news
+  [165] [STANDARD] score=0.570 class=INVESTIGATE    conf=0.38 tier=rule_based src=un_news
+  [166] [STANDARD] score=0.629 class=INVESTIGATE    conf=0.38 tier=rule_based src=the_record
+  [167] [STANDARD] score=0.629 class=INVESTIGATE    conf=0.38 tier=rule_based src=the_record
+  [168] [ELEVATED] score=0.794 class=ESCALATE       conf=0.55 tier=rule_based src=cyberscoop
+  [169] [ELEVATED] score=0.844 class=INVESTIGATE    conf=0.38 tier=rule_based src=cyberscoop
+  [170] [ELEVATED] score=0.794 class=ESCALATE       conf=0.60 tier=rule_based src=cyberscoop
+  [171] [ELEVATED] score=0.794 class=INVESTIGATE    conf=0.42 tier=rule_based src=cyberscoop
+  [172] [ELEVATED] score=0.919 class=INVESTIGATE    conf=0.38 tier=rule_based src=opb
+  [173] [ELEVATED] score=0.850 class=INVESTIGATE    conf=0.38 tier=rule_based src=opb
+  [174] [ELEVATED] score=0.775 class=INVESTIGATE    conf=0.38 tier=rule_based src=opb
+  [175] [ELEVATED] score=0.850 class=INVESTIGATE    conf=0.42 tier=rule_based src=opb
+  [176] [ELEVATED] score=0.850 class=INVESTIGATE    conf=0.38 tier=rule_based src=opb
+  [177] [ELEVATED] score=0.850 class=INVESTIGATE    conf=0.38 tier=rule_based src=opb
+  [178] [ELEVATED] score=0.955 class=ESCALATE       conf=0.60 tier=rule_based src=opb
+  [179] [ELEVATED] score=0.905 class=ESCALATE       conf=0.55 tier=rule_based src=opb
+  [180] [ELEVATED] score=0.869 class=INVESTIGATE    conf=0.42 tier=rule_based src=opb
+  [181] [ELEVATED] score=0.905 class=ESCALATE       conf=0.60 tier=rule_based src=opb
+  [182] [ELEVATED] score=0.860 class=INVESTIGATE    conf=0.38 tier=rule_based src=opb
+  [183] [ELEVATED] score=0.800 class=INVESTIGATE    conf=0.38 tier=rule_based src=opb
+  [184] [ELEVATED] score=0.800 class=INVESTIGATE    conf=0.38 tier=rule_based src=opb
+  [185] [ELEVATED] score=0.854 class=INVESTIGATE    conf=0.38 tier=rule_based src=oregon_capital_chronicle
+
+[Triage-only] 185 record(s) stored, all rule_based ({'llm_verified': 0, 'rule_based': 185}). No brief, handoff, PDF or case research in this mode.
+
+============================================================
+  Cycle Complete (triage-only)
+  Records stored : 185
+  Errors         : 1
+============================================================
+
+
+Run Summary:
+  run_id: run-1bfbabb068e0
+  started_at: 2026-12-29T20:40:22.287940+00:00
+  signals_harvested: 2124
+  signals_parsed: 2124
+  opportunities_found: 185
+  opportunities_deferred: 0
+  investigations_generated: 185
+  outcomes_verified: 185
+  records_stored: 185
+  signals_skipped_seen: 789
+  signals_queued: 0
+  signals_waiting: 0
+  mirror_pending: 0
+  store_path: /home/runner/work/spec-1/spec-1/spec1_intelligence.jsonl
+  mode: triage_only
+  analysis_tiers: {'llm_verified': 0, 'rule_based': 185}
+  psyop_classification: NOISE
+  psyop_score: 2
+  psyop_patterns_fired: ['NARRATIVE_CLUSTER']
+  psyop_evidence_chains: NARRATIVE_CLUSTER (2,124 signals, 61 sources)
+  gate_decisions_logged: 1335
+  gate_log_path: /home/runner/work/spec-1/spec-1/spec1_intelligence_gate_decisions.jsonl
+  finished_at: 2026-12-29T20:40:58.185022+00:00
+  records_tier: rule_based
+  cases_updated: 0
+
+  Errors (1):
+    - harvest:us_state_department:no items returned: the site refused the request (HTTP 403)
+INFO 0 migration(s) applied
+✓ Backfill complete  table=intelligence_records  inserted=0  skipped=3362  errors=0  db_count=3362
+✓ IN SYNC  table=intelligence_records  jsonl=3362  db=3362  delta=0
+quiver fetch failed: QUIVER_API_KEY not set
+capitol_trades fetch failed: 429 Client Error: Too Many Requests for url: https://www.capitoltrades.com/trades
+[congress] partial: 66 fetched from house_clerk, 2 new, 0 updated, 64 already known
+    error: quiver: QUIVER_API_KEY not set
+    error: capitol_trades: 429 Client Error: Too Many Requests for url: https://www.capitoltrades.com/trades
+
+Next: spec1 lanes status
+[history] ok: 466 fetched from history_feeds+topic_search, 18 new, 3 updated, 433 already known
+
+Next: spec1 lanes status
+[bills] ok: 100 fetched from govinfo, 26 new, 0 updated, 74 already known
+
+Next: spec1 lanes status
+[legislature] ok: 50 fetched from olis, 0 new, 0 updated, 50 already known
+    skipped 304: stale
+
+Next: spec1 lanes status
+[courts] ok: 100 fetched from courtlistener, 23 new, 0 updated, 77 already known
+
+Next: spec1 lanes status
+[foreign_agents] ok: 3 fetched from doj_fara, 0 new, 0 updated, 3 already known
+
+Next: spec1 lanes status
+[lobbying] ok: 136 fetched from lda, 7 new, 0 updated, 129 already known
+
+Next: spec1 lanes status
+[threats] ok: 1874 fetched from cisa_kev, 4 new, 0 updated, 141 already known
+    skipped 1729: added over 90 days ago
+
+Next: spec1 lanes status
+[quant] ok: 18 fetched from yahoo_chart, 18 new, 0 updated, 0 already known
+
+Next: spec1 lanes status
+[psyop] ok: 2 fetched from cycle_psyop_scorer, 1 new, 0 updated, 1 already known
+    skipped 90: older than 36 hours
+
+Next: spec1 lanes status
