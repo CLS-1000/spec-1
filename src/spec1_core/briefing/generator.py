@@ -443,7 +443,10 @@ def generate_brief(records: list[dict], cycle_stats: dict, mode: str = "standard
     # Failure-first: with nothing past the gates there is nothing to synthesise.
     # Never hand a model an empty record set — write the explicit empty brief.
     if not records:
-        return _fallback_brief(cycle_stats, [], reason="no records cleared the gates this cycle"), ""
+        from spec1_core.intelligence.verify_queue import waiting_note
+
+        reason = waiting_note(cycle_stats).rstrip(".") or "no records cleared the gates this cycle"
+        return _fallback_brief(cycle_stats, [], reason=reason), ""
 
     try:
         sys_prompt, user_prompt = build_brief_prompts(records, cycle_stats, mode=mode)

@@ -29,6 +29,13 @@ from spec1_core.core.ids import run_id as new_run_id
 
 # ─── Shared fixtures ─────────────────────────────────────────────────────────
 
+@pytest.fixture(autouse=True)
+def rules_only_route(monkeypatch):
+    """No model runs here. On the default route that is an outage, and the cycle would
+    queue every signal instead of storing it (tests/test_verify_queue.py covers that)."""
+    monkeypatch.setenv("SPEC1_LLM_ROUTE_ANALYZE", "rules")
+
+
 @pytest.fixture
 def run_id_val() -> str:
     return new_run_id()
