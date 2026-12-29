@@ -286,3 +286,29 @@ def test_the_prompt_states_the_48_hour_window(mode):
     fmt = "%Y-%m-%d %H:%M"
     gap = datetime.strptime(end, fmt) - datetime.strptime(start, fmt)
     assert gap == timedelta(hours=48)
+
+
+# ─── The brief knows it has excerpts, not articles ───────────────────────────
+
+@pytest.mark.parametrize("mode", MODES)
+def test_the_prompt_says_an_excerpt_is_not_the_article(mode):
+    sys_prompt, user_prompt = build_brief_prompts([STORED], STATS, mode=mode)
+    assert "the full article, which you have not read" in user_prompt
+    assert "not in the excerpt\n  SPEC-1 holds" in user_prompt
+    assert "Open and read each source in full" in sys_prompt
+
+
+def test_a_cut_off_excerpt_is_marked_and_a_whole_one_is_not():
+    from spec1_core.config.calibration import SIGNAL_EXCERPT_CHARS
+
+    long = generator._format_record({**STORED, "signal_excerpt": "x" * SIGNAL_EXCERPT_CHARS})
+    short = generator._format_record({**STORED, "signal_excerpt": "A whole short item."})
+    assert long.endswith("(cut off here)") and "cut off" not in short
+
+
+@pytest.mark.parametrize("stored, shown", [
+    ("2026-12-28T10:00:00+00:00", " | published=2026-12-28"), ("None", ""), ("", ""), (None, ""),
+])
+def test_a_record_line_shows_when_the_item_ran(stored, shown):
+    line = generator._format_record({**STORED, "signal_published_at": stored})
+    assert ("published=" in line) == bool(shown) and shown in line

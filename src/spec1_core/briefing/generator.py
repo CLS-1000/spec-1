@@ -34,6 +34,7 @@ from spec1_core.briefing.templates import (
     TANGIBLE_SYSTEM_PROMPT,
     TANGIBLE_USER_PROMPT_TEMPLATE,
 )
+from spec1_core.config.calibration import SIGNAL_EXCERPT_CHARS
 from spec1_core.intelligence.ranking import reading_order
 
 try:
@@ -85,14 +86,17 @@ def _format_record(record: dict) -> str:
     # check's CORROBORATED/ESCALATE, which is what the brief calls elevated.
     gate_score = record.get("opportunity_score")
     gate_str = f" | gate_score={float(gate_score):.2f}" if gate_score is not None else ""
+    published = str(record.get("signal_published_at") or "")[:10]
+    published_str = f" | published={published}" if re.fullmatch(r"\d{4}-\d{2}-\d{2}", published) else ""
     line = (
         f"{source.upper()} | {pattern} | "
-        f"{' | '.join(scores)} | classification={classification}{gate_str}{url_str}"
+        f"{' | '.join(scores)} | classification={classification}{gate_str}{published_str}{url_str}"
     )
     excerpt = str(record.get("signal_excerpt") or "").strip()
     reasoning = str(record.get("llm_reasoning") or "").strip()
     if excerpt:
-        line += f"\n    Excerpt: {excerpt}"
+        cut = " … (cut off here)" if len(excerpt) >= SIGNAL_EXCERPT_CHARS - 1 else ""
+        line += f"\n    Excerpt: {excerpt}{cut}"
     if reasoning:
         line += f"\n    Model assessment: {reasoning}"
     return line

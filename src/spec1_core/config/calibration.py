@@ -138,3 +138,6 @@ CONFIDENCE_BLEND: dict[str, float] = {
     "analyst_weight":        0.15,
     "classification_weight": 0.10,
 }
+
+# Feed text kept on each stored record, and all the brief ever sees of an item.
+SIGNAL_EXCERPT_CHARS: int = 600

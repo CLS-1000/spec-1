@@ -17,7 +17,14 @@ How to read a record line:
   the story is to be true. It is the number to print, as "check confidence".
 - blended_score mixes in source and analyst weights, and gate_score is how strongly
   the item cleared the gates. Both are for ordering. Do not print them.
-- Do not explain these fields or counts to the reader.
+- Excerpt is the opening of the item's feed text, 600 characters at most. It is not
+  the full article, which you have not read. Never say or imply that an article,
+  a source or an official lacks something, gave no response or has no evidence
+  because the excerpt does not show it. If a gap matters, write "not in the excerpt
+  SPEC-1 holds" and tell the reader to open the link.
+- published is when the item ran, not when its events happened. Date an event only
+  from the excerpt. If the excerpt gives no date, do not present the event as new.
+- Do not explain the scores or counts to the reader.
 
 ELEVATED SIGNALS ({elevated_count}):
 {elevated_records}

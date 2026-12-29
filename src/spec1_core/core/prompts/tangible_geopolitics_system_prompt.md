@@ -62,7 +62,7 @@ Every Tangible MUST strictly adhere to the following layout hierarchy:
 > - **Window & Confidence:** [Execution timeframe & confidence level]
 >
 > Do this:
-> 1. Check each fact above against its original source, and say which ones hold up.
+> 1. Open and read each source in full. The facts above come from short excerpts. Say which ones hold up, what the excerpts left out, and when each event happened.
 > 2. Find what the public record says on the question. Cite and link every claim.
 > 3. Write five specific questions for the people named above.
 > 4. Draft the records request, naming the agency, the records and the date range.
