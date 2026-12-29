@@ -35,6 +35,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - **Model budget:** a full run sends at most 40 items to the model (`SPEC1_MAX_VERIFY`, `--max-verify`, 0 = no limit), taking every source's best item before any source's second. The rest are deferred to the next run. Triage-only runs are not limited.
 
 ### Fixed
+- **The brief no longer treats a short excerpt as the whole article.** It sees at most 600 characters of each item's feed text, but issue 1457 told readers a source had "no primary documents" and "no response from the administration" when the full article had both. The three Tangible prompts now say what an excerpt is and tell the writer to say "not in the excerpt SPEC-1 holds". A cut-off excerpt is marked, each record shows its publication date with a warning that this is not the event's date, and each lead's first step is to read the sources in full.
 - **The brief stops printing numbers and dates it can't back up.** Seen in issue 1457 (2026-12-28), fixed in all three Tangibles:
   - "Elevated" means only a CORROBORATED or ESCALATE check. The gate-score band with the same name no longer reaches the prompt, which now gets the score itself. INVESTIGATE signals and official records may still carry a lead.
   - The confidence shown is the check's own, labelled "check confidence". It was a blend with source and analyst weights. The blend is still sent for ordering and for the legislative desk's 0.40 floor, marked not for print.

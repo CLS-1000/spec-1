@@ -32,6 +32,7 @@ from dotenv import load_dotenv
 load_dotenv(encoding="utf-8-sig")  # utf-8-sig strips PowerShell BOM if present
 
 
+from spec1_core.config.calibration import SIGNAL_EXCERPT_CHARS
 from spec1_core.core.ids import run_id as new_run_id
 from spec1_core.core.logging_utils import configure_root, get_logger
 from spec1_core.schemas.models import (
@@ -195,7 +196,7 @@ def build_record_dict(record, *, sig, ps, opp, inv, outcome, run_id: str, enviro
         "hypothesis": inv.hypothesis,
         "outcome_classification": outcome.classification,
         "outcome_confidence": outcome.confidence,
-        "signal_excerpt": " ".join(ps.cleaned_text.split())[:600],
+        "signal_excerpt": " ".join(ps.cleaned_text.split())[:SIGNAL_EXCERPT_CHARS],
         "llm_reasoning": next(
             (e.split(":", 1)[1].strip()[:400] for e in outcome.evidence
              if e.startswith("LLM assessment:")), ""),
