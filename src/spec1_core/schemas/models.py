@@ -132,6 +132,9 @@ class Outcome:
     tier_used: str | None = None
     model: str | None = None
     llm_session: str | None = None
+    # True only when a model was meant to answer and none did. The desks then
+    # queue the signal instead of storing it. Not part of the stored record.
+    model_outage: bool = False
 
     def to_dict(self) -> dict:
         return {

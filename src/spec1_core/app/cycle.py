@@ -52,6 +52,12 @@ from spec1_core.investigation.generator import generate_investigation
 from spec1_core.investigation.verifier import verify_investigation
 from spec1_core.intelligence.analyzer import analyze
 from spec1_core.intelligence.store import JsonlStore, resolve_db_path, resolve_store_path
+from spec1_core.intelligence.verify_queue import (
+    QueuedSignal,
+    VerifyQueue,
+    verify_queue_path,
+    waiting_note,
+)
 from spec1_labels import ANALYSIS_TIER_LLM_VERIFIED, ANALYSIS_TIER_RULE_BASED, STAMPED_BY_CYCLE
 # Model checks per full run. A 3B model on a laptop takes about 10-20 seconds per
 # item, so 40 is roughly 7-13 minutes however many feeds are harvested.
@@ -290,6 +296,27 @@ def count_coverage(opportunities: list, stats: dict, verbose: bool = False) -> d
         return {}
 
 
+def read_verify_queue(queue: VerifyQueue, stored: set[str], stats: dict) -> list[QueuedSignal]:
+    """The signals waiting for a model check. Raises if the file can't be read."""
+    waiting = queue.pending(stored)
+    if queue.unreadable_lines:
+        stats["errors"].append(f"verify_queue:{queue.unreadable_lines} line(s) could not be read")
+    stats["signals_waiting"] = len(waiting)
+    return waiting
+
+
+def queue_for_model(queue: VerifyQueue, item: QueuedSignal, stats: dict) -> None:
+    """Keep *item* for the next full run. A failed write is reported, never raised."""
+    try:
+        queue.append(item, run_id=stats["run_id"])
+    except Exception as exc:
+        logger.error("Could not queue %s: %s", item.signal.signal_id, exc)
+        stats["errors"].append(f"verify_queue:{item.signal.signal_id}:{exc}")
+        return
+    stats["signals_queued"] += 1
+    stats["signals_waiting"] += 1
+
+
 def select_for_verification(opportunities: list, limit: int) -> tuple[list, list]:
     """Split opportunities into (this run, deferred), keeping harvest order.
 
@@ -372,6 +399,10 @@ def run_cycle(
     not dropped: they are not stored, so the next run picks them up again while
     they are still fresh enough to pass the velocity gate.
 
+    When no model answers for a signal, a full run does not store it. It waits in
+    ``<store>_verify_queue.jsonl`` and the next full run takes it first, inside
+    the same limit. A triage-only run leaves waiting signals alone.
+
     ``coverage`` (default ``SPEC1_COVERAGE``, else off) adds ``outlet_coverage``
     to each stored record: how many other outlets GDELT saw running the story.
     It is a note, not a check; it never changes a score or a classification.
@@ -411,7 +442,7 @@ def run_cycle(
         print(f"  mode      : {'triage-only (no model)' if triage_only else 'full'}")
         print(f"{'='*60}\n")
 
-    stats = {
+    stats: dict = {
         "run_id": run_id,
         "started_at": started_at,
         "signals_harvested": 0,
@@ -422,6 +453,8 @@ def run_cycle(
         "outcomes_verified": 0,
         "records_stored": 0,
         "signals_skipped_seen": 0,
+        "signals_queued": 0,
+        "signals_waiting": 0,
         "mirror_pending": store.mirror_pending_count() if hasattr(store, "mirror_pending_count") else 0,
         "store_path": str(store_path),
         "mode": "triage_only" if triage_only else "full",
@@ -507,18 +540,33 @@ def run_cycle(
         print("\n[3/7] Scoring through 4 gates (credibility/volume/velocity/novelty)...")
 
     seen: set[str] = set()
+    stored: set[str] = set()
+    waiting: list[QueuedSignal] = []
+    queue = VerifyQueue(verify_queue_path(store_path))
     dedup_failed = False
-    if skip_seen:
+    try:
+        stored = JsonlStore(store_path).signal_ids()
+        if skip_seen:
+            seen = set(stored)
+    except Exception as exc:
+        # Fail closed: with an empty `seen` set every live feed item would be
+        # re-scored and re-appended. A missing store is not an error here
+        # (read_all returns nothing), so this only fires on a real read failure.
+        stats["errors"].append(f"dedup:{exc}")
+        dedup_failed = True
+        if verbose:
+            print(f"      [ERROR] Could not read stored signal IDs — skipping scoring and storage: {exc}")
+
+    if not dedup_failed:
         try:
-            seen = JsonlStore(store_path).signal_ids()
+            waiting = read_verify_queue(queue, stored, stats)
         except Exception as exc:
-            # Fail closed: with an empty `seen` set every live feed item would be
-            # re-scored and re-appended. A missing store is not an error here
-            # (read_all returns nothing), so this only fires on a real read failure.
-            stats["errors"].append(f"dedup:{exc}")
+            # Fail closed here too: a waiting signal could be stored unchecked, or twice.
+            stats["errors"].append(f"verify_queue:{exc}")
             dedup_failed = True
             if verbose:
-                print(f"      [ERROR] Could not read stored signal IDs — skipping scoring and storage: {exc}")
+                print(f"      [ERROR] Could not read the verify queue — skipping scoring and storage: {exc}")
+    waiting_ids = {item.signal.signal_id for item in waiting}
 
     opportunities: list[tuple[Signal, ParsedSignal, Opportunity]] = []
     blocked = 0
@@ -526,6 +574,8 @@ def run_cycle(
     stats["gate_decisions_logged"] = 0
     stats["gate_log_path"] = str(gate_log.path)
     for sig, ps in ([] if dedup_failed else parsed_signal_pairs):
+        if sig.signal_id in waiting_ids:
+            continue  # already passed the gates; taken from the queue instead
         if skip_seen:
             if sig.signal_id in seen:
                 stats["signals_skipped_seen"] += 1
@@ -562,10 +612,24 @@ def run_cycle(
                 if n:
                     print(f"        {prio}: {n}")
 
+    pushed_out: list[tuple[Signal, ParsedSignal, Opportunity]] = []
     if not triage_only:
-        opportunities, deferred = select_for_verification(
-            opportunities, resolve_max_verify(max_verify))
+        limit = resolve_max_verify(max_verify)
+        from_queue = waiting[:limit] if limit else waiting
+        # Without the backlog, these are the new signals this run would have checked.
+        chosen, deferred = select_for_verification(opportunities, limit)
+        if from_queue and limit:
+            room = limit - len(from_queue)
+            kept, pushed_out = select_for_verification(chosen, room) if room else ([], chosen)
+            chosen, deferred = kept, deferred + pushed_out
+        opportunities = [
+            (item.signal, parse_signal(item.signal), item.opportunity) for item in from_queue
+        ] + chosen
         stats["opportunities_deferred"] = len(deferred)
+        stats["opportunities_found"] += len(from_queue)  # they cleared the gates in an earlier run
+        if verbose and waiting:
+            print(f"      Waiting since an earlier model outage: {len(waiting)} "
+                  f"({len(from_queue)} taken first this run)")
         if verbose and deferred:
             print(f"      Model budget: {len(opportunities)} this run, "
                   f"{len(deferred)} deferred to the next (SPEC1_MAX_VERIFY)")
@@ -584,6 +648,7 @@ def run_cycle(
         print(f"[7/7] Writing to JSONL store: {store_path}\n")
 
     records_stored = 0
+    answered = 0
     stored_records: list[dict] = []
     for sig, ps, opp in opportunities:
         try:
@@ -594,6 +659,14 @@ def run_cycle(
             # Step 5: Verify
             outcome = verify_investigation(
                 inv, article=ps.cleaned_text, source=sig.source, use_llm=not triage_only)
+            if outcome.model_outage:
+                if sig.signal_id in stored:
+                    stats["errors"].append(f"verify:{sig.signal_id}:no model answered; stored row kept")
+                elif sig.signal_id not in waiting_ids:
+                    queue_for_model(queue, QueuedSignal(sig, opp), stats)
+                    waiting_ids.add(sig.signal_id)
+                continue
+            answered += 1
             stats["outcomes_verified"] += 1
 
             # Step 6: Analyze
@@ -606,6 +679,9 @@ def run_cycle(
             if sig.signal_id in outlet_coverage:
                 record_dict["outlet_coverage"] = outlet_coverage[sig.signal_id]
             store.append(record_dict)
+            if sig.signal_id in waiting_ids:
+                waiting_ids.discard(sig.signal_id)
+                stats["signals_waiting"] -= 1
             stored_records.append(record_dict)
             records_stored += 1
             stats["analysis_tiers"][outcome.analysis_tier] = (
@@ -624,6 +700,17 @@ def run_cycle(
             stats["errors"].append(f"pipeline:{opp.opportunity_id}:{exc}")
             if verbose:
                 print(f"  [ERR] {opp.opportunity_id}: {exc}")
+
+    # A long outage: the backlog uses up the limit, so new signals are never even
+    # tried and would age out. Keep them too. Once a model answers, the overflow is
+    # deferred as usual, or the queue would refill on every run.
+    if not answered:
+        for sig, _, opp in pushed_out:
+            if sig.signal_id not in stored | waiting_ids:
+                queue_for_model(queue, QueuedSignal(sig, opp), stats)
+                waiting_ids.add(sig.signal_id)
+    if verbose and stats["signals_waiting"]:
+        print(f"  Waiting for a model check: {stats['signals_waiting']} ({queue.path})")
 
     stats["records_stored"] = records_stored
     stats["finished_at"] = datetime.now(timezone.utc).isoformat()
@@ -671,6 +758,8 @@ def run_cycle(
         if verbose:
             print("\n[Briefing] Generating daily intelligence brief...")
         brief_md, _ = generate_brief(stored_records, stats)
+        if (note := waiting_note(stats)) and note not in brief_md:
+            brief_md = f"{brief_md.rstrip()}\n\n*{note}*\n"
         brief_path = write_brief(brief_md, run_id, stats["finished_at"])
         try:
             from spec1_core.briefing.writer import write_brief_meta

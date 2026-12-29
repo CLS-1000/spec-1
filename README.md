@@ -234,6 +234,7 @@ ollama pull llama3.2:3b         # the local model; ollama serve must be running
 | `OPENSTATES_API_KEY` | Other states' bills on the legislative desk | unset (Oregon only) |
 | `SPEC1_STORE_PATH` | The JSONL system of record | `spec1_intelligence.jsonl` |
 | `SPEC1_GATE_LOG_PATH` | The gate log | `<store>_gate_decisions.jsonl` |
+| (no variable) | Signals waiting for a model check. Back it up with the store: nothing else holds them | `<store>_verify_queue.jsonl` |
 | `SPEC1_PROC_TRACK_HOME` | Where `cls_civica` finds proc_track | `../proc_track` |
 | `SPEC1_API_KEY` | Turns on API authentication | unset |
 

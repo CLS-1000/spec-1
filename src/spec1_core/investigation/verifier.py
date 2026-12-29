@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import uuid
 
@@ -35,6 +36,8 @@ MODEL = model_config.DEFAULT_CLAUDE_MODEL
 VALID_CLASSIFICATIONS = {
     VERIF_CORROBORATED, "ESCALATE", "INVESTIGATE", "MONITOR", VERIF_CONFLICTED, "ARCHIVE"
 }
+
+RULES_BACKENDS = (LLM_TIER_RULES, "mock", "tier3")  # the last two are old names
 
 _SYSTEM_PROMPT = (
     "You are an intelligence analyst verifying a hypothesis. "
@@ -81,7 +84,7 @@ def _build_user_prompt(investigation: Investigation, article: str = "", source: 
     return "\n".join(lines)
 
 
-def _fallback_outcome(llm_session: str | None = None) -> Outcome:
+def _fallback_outcome(llm_session: str | None = None, model_outage: bool = False) -> Outcome:
     return Outcome(
         outcome_id=f"out-{uuid.uuid4().hex[:12]}",
         classification="INVESTIGATE",
@@ -90,6 +93,7 @@ def _fallback_outcome(llm_session: str | None = None) -> Outcome:
         analysis_tier=ANALYSIS_TIER_RULE_BASED,
         tier_used=LLM_TIER_RULES,
         llm_session=llm_session,
+        model_outage=model_outage,
     )
 
 
@@ -176,13 +180,17 @@ def verify_investigation(
     ``use_llm=False`` is deterministic triage: the Tier 3 rules answer directly
     and no model is tried. Every Outcome carries ``analysis_tier`` —
     ``llm_verified`` only when a real model produced the classification.
+    ``model_outage`` is set when the route has a model and none of them answered;
+    a reply that arrived but could not be read is not an outage.
     """
     from spec1_core.llm import tier3_rules
-    from spec1_core.llm.fallback_client import FallbackLLMClient
+    from spec1_core.llm.fallback_client import FallbackLLMClient, resolve_route
 
     tier = LLM_TIER_RULES
     model = None
     session = None
+    dev_mode = os.environ.get("SPEC1_DEV_MODE", "").lower() == "true"
+    expects_model = use_llm and any(b not in RULES_BACKENDS for b in resolve_route("analyze", dev_mode))
     try:
         prompt = _build_user_prompt(investigation, article, source)
         if use_llm:
@@ -204,8 +212,9 @@ def verify_investigation(
                 raw = inner.strip()
     except Exception as exc:
         logger.error("LLM fallback chain error: %s", exc)
-        return _fallback_outcome(session)
+        return _fallback_outcome(session, model_outage=expects_model and tier == LLM_TIER_RULES)
 
+    outage = expects_model and tier == LLM_TIER_RULES
     try:
         data = _extract_json(raw)
         classification = data.get("classification", "INVESTIGATE")
@@ -230,7 +239,8 @@ def verify_investigation(
             tier_used=tier,
             model=model,
             llm_session=session,
+            model_outage=outage,
         )
     except Exception as exc:
         logger.error("Failed to parse Claude response %r: %s", raw, exc)
-        return _fallback_outcome(session)
+        return _fallback_outcome(session, model_outage=outage)

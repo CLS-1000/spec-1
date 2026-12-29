@@ -20,6 +20,9 @@ are still stored so calibration can see what the gates would have said.
 
 The publish guard is unchanged: a brief is publishable only if every record
 behind it is ``llm_verified``; triage-only runs write no brief.
+
+A candidate no model answered for is queued, not stored, as on the standard desk
+(spec1_core.intelligence.verify_queue).
 """
 
 from __future__ import annotations
@@ -32,10 +35,11 @@ from spec1_core.intelligence.store import anchor_to_home
 from typing import Optional
 
 from cls_leg_jud.bridge import DEFAULT_LIMIT, DEFAULT_SINCE_DAYS, collect_candidates
-from spec1_core.app.cycle import build_record_dict, make_store
+from spec1_core.app.cycle import build_record_dict, make_store, queue_for_model, read_verify_queue
 from spec1_core.core.logging_utils import get_logger
 from spec1_core.intelligence.analyzer import analyze
 from spec1_core.intelligence.store import JsonlStore
+from spec1_core.intelligence.verify_queue import QueuedSignal, VerifyQueue, verify_queue_path, waiting_note
 from spec1_core.investigation.generator import generate_investigation
 from spec1_core.investigation.verifier import verify_investigation
 from spec1_core.schemas.models import Opportunity
@@ -117,35 +121,56 @@ def run_legislative_desk(
         "outcomes_verified": 0,
         "records_stored": 0,
         "signals_skipped_seen": 0,
+        "signals_queued": 0,
+        "signals_waiting": 0,
         "analysis_tiers": {ANALYSIS_TIER_LLM_VERIFIED: 0, ANALYSIS_TIER_RULE_BASED: 0},
         "errors": [],
     }
 
     # ── Candidates ────────────────────────────────────────────────────────────
     seen: set[str] = set()
-    if skip_seen:
-        try:
-            seen = JsonlStore(store_path).signal_ids()
-        except Exception as exc:
-            # Fail closed, as the standard desk does: without `seen` every item is re-stored.
-            stats["errors"].append(f"dedup:{exc}")
-            stats["finished_at"] = datetime.now(timezone.utc).isoformat()
-            if verbose:
-                print(f"[ERROR] Could not read stored signal IDs — nothing processed: {exc}")
-            return stats
+    stored: set[str] = set()
+    waiting: list[QueuedSignal] = []
+    queue = VerifyQueue(verify_queue_path(store_path))
+    try:
+        stored = JsonlStore(store_path).signal_ids()
+        if skip_seen:
+            seen = set(stored)
+    except Exception as exc:
+        # Fail closed, as the standard desk does: without `seen` every item is re-stored.
+        stats["errors"].append(f"dedup:{exc}")
+        stats["finished_at"] = datetime.now(timezone.utc).isoformat()
+        if verbose:
+            print(f"[ERROR] Could not read stored signal IDs — nothing processed: {exc}")
+        return stats
+
+    try:
+        waiting = read_verify_queue(queue, stored, stats)
+    except Exception as exc:
+        stats["errors"].append(f"verify_queue:{exc}")
+        stats["finished_at"] = datetime.now(timezone.utc).isoformat()
+        if verbose:
+            print(f"[ERROR] Could not read the verify queue — nothing processed: {exc}")
+        return stats
+    waiting_ids = {item.signal.signal_id for item in waiting}
+    # Waiting candidates go first, inside the same cap; triage-only leaves them alone.
+    from_queue = [] if triage_only else waiting[:limit]
 
     if verbose:
         print("[1/6] Collecting OLIS measures, interim committees and state bills...")
     signals, report = collect(run_id=run_id, environment=environment,
-                              since_days=since_days, limit=limit, seen_ids=seen)
+                              since_days=since_days, limit=limit - len(from_queue),
+                              seen_ids=seen | waiting_ids)
     stats["candidate_report"] = report
     stats["signals_harvested"] = len(signals)
     stats["signals_skipped_seen"] = report["counts"].get("dropped_seen", 0)
+    candidates: list[tuple] = [(item.signal, item.opportunity) for item in from_queue]
+    candidates += [(sig, None) for sig in signals]
     stats["errors"].extend(f"legislative:{e}" for e in report["errors"])
     if verbose:
         print(f"      Sources: {report['per_source']}")
         print(f"      Dropped: {report['counts']}")
-        print(f"      Candidates this run: {len(signals)}")
+        print(f"      Candidates this run: {len(candidates)} ({len(from_queue)} waiting since a model outage)")
         for e in report["errors"]:
             print(f"      [WARN] {e}")
 
@@ -154,16 +179,23 @@ def run_legislative_desk(
         print("\n[2/6] Parsing · [3/6] Investigating · [4/6] Verifying · [5/6] Analyzing · "
               f"[6/6] Writing to {store_path}\n")
     stored_records: list[dict] = []
-    for sig in signals:
+    for sig, opp in candidates:
         try:
             ps = parse_signal(sig)
             stats["signals_parsed"] += 1
-            opp = _opportunity(sig, ps, run_id)
+            opp = opp or _opportunity(sig, ps, run_id)
             stats["opportunities_found"] += 1
             inv = generate_investigation(opp, sig, ps)
             stats["investigations_generated"] += 1
             outcome = verify_investigation(
                 inv, article=ps.cleaned_text, source=sig.source, use_llm=not triage_only)
+            if outcome.model_outage:
+                if sig.signal_id in stored:
+                    stats["errors"].append(f"verify:{sig.signal_id}:no model answered; stored row kept")
+                elif sig.signal_id not in waiting_ids:
+                    queue_for_model(queue, QueuedSignal(sig, opp), stats)
+                    waiting_ids.add(sig.signal_id)
+                continue
             stats["outcomes_verified"] += 1
             record = analyze(opp, inv, outcome, sig)
             record_dict = build_record_dict(
@@ -171,6 +203,9 @@ def run_legislative_desk(
                 run_id=run_id, environment=environment)
             record_dict.update(_desk_fields(sig, record_dict))
             store.append(record_dict)
+            if sig.signal_id in waiting_ids:
+                waiting_ids.discard(sig.signal_id)
+                stats["signals_waiting"] -= 1
             stored_records.append(record_dict)
             stats["analysis_tiers"][outcome.analysis_tier] = (
                 stats["analysis_tiers"].get(outcome.analysis_tier, 0) + 1)
@@ -202,7 +237,7 @@ def run_legislative_desk(
     if stored_records:
         _write_model_brief(stored_records, stats, verbose)
     elif verbose:
-        print("\n[Briefing] No new legislative records — no brief written.")
+        print(f"\n[Briefing] No new legislative records — no brief written. {waiting_note(stats)}".rstrip())
 
     # ── Rule-based desk view ──────────────────────────────────────────────────
     try:
@@ -231,6 +266,8 @@ def _write_model_brief(records: list[dict], stats: dict, verbose: bool) -> None:
         if verbose:
             print("\n[Briefing] Generating legislative brief...")
         brief_md, prompts = generate_brief(records, stats, mode=BRIEF_MODE)
+        if note := waiting_note(stats):
+            brief_md = f"{brief_md.rstrip()}\n\n*{note}*\n"
         brief_path = write_brief(brief_md, stats["run_id"], stats["finished_at"],
                                  prompts=prompts, prefix=BRIEF_PREFIX)
         meta_path = write_brief_meta(
