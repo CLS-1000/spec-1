@@ -1,5 +1,6 @@
 # @domain:   intelligence
 # @module:   cls_narrative_comments
+# @loc:      gh_main
 # @status:   testing
 # @depends:  cls_narrative/stage3
 
@@ -7,6 +8,11 @@
 
 Matching form letters are ordinary advocacy: a cluster is not evidence of
 astroturfing. Filer names are never written out. No clock, network or model.
+
+Two texts match on the share of the shorter one's three-word sequences that
+also appear in the other. That depends on the two texts alone, so a letter
+campaign does not fade from view as more people sign it. (TF-IDF did: the more
+copies, the less their shared words weighed against each personal line.)
 
 Input JSONL, one comment per line:
     {"doc_id", "docket_id", "body", "submitted_at" (ISO 8601 with offset),
@@ -20,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 import unicodedata
 from collections import defaultdict
@@ -28,14 +35,17 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterable
 
-from cls_narrative.stage3 import append_ledger, canonical, cosine_bp, vectorise
+from cls_narrative.stage3 import append_ledger, canonical, nfc, seal
 
 SCHEMA = "cls_narrative.comments/1"
+CLUSTER_IDENTITY = ("schema", "record_type", "docket_id", "params", "members_sha256")
+SHINGLE_WORDS = 3
+_WORD = re.compile(r"[^\W_]+")
 
 
 @dataclass(frozen=True)
 class Params:
-    threshold_bp: int = 7500   # UNCALIBRATED: set from labelled pairs
+    threshold_bp: int = 5000   # UNCALIBRATED: set from labelled pairs
     min_comments: int = 3
     min_tokens: int = 20
 
@@ -57,13 +67,23 @@ class Comment:
         copies = d.get("copies", 1)
         if type(copies) is not int or copies < 1:
             raise ValueError(f"{d['doc_id']}: copies must be a positive integer")
-        nfc = lambda s: unicodedata.normalize("NFC", s)
         return cls(nfc(d["doc_id"]), nfc(d["docket_id"]), nfc(d["body"]),
                    ts.astimezone(timezone.utc), nfc(d.get("filer_name") or ""), copies)
 
 
 def _fold(text: str) -> str:
     return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+
+
+def shingles(text: str) -> frozenset[tuple[str, ...]]:
+    words = _WORD.findall(_fold(text))
+    return frozenset(zip(*(words[i:] for i in range(SHINGLE_WORDS))))
+
+
+def overlap_bp(a: frozenset, b: frozenset) -> int:
+    """Shared share of the shorter text, in basis points."""
+    smaller = min(len(a), len(b))
+    return 10000 * len(a & b) // smaller if smaller else 0
 
 
 def _sha(data: bytes) -> str:
@@ -110,14 +130,13 @@ def run(comments: Iterable[Comment], params: Params = Params()) -> list[dict]:
             else:
                 texts[_sha(_fold(c.body).encode())].append(c)
         keys = sorted(texts)
-        vectors = vectorise([Comment(k, docket_id, texts[k][0].body, texts[k][0].submitted_at)
-                             for k in keys])
+        grams = {k: shingles(texts[k][0].body) for k in keys}
 
         # All-pairs clustering, seeded by the most copied texts.
         groups: list[list[str]] = []
         for k in sorted(keys, key=lambda k: (-sum(c.copies for c in texts[k]), k)):
             for group in groups:
-                if all(cosine_bp(vectors[k], vectors[o]) >= params.threshold_bp for o in group):
+                if all(overlap_bp(grams[k], grams[o]) >= params.threshold_bp for o in group):
                     group.append(k)
                     break
             else:
@@ -126,18 +145,20 @@ def run(comments: Iterable[Comment], params: Params = Params()) -> list[dict]:
         base = {"schema": SCHEMA, "docket_id": docket_id, "params": asdict(params),
                 "corpus_sha256": _sha(canonical([[c.doc_id, _sha(c.body.encode()), _iso(c.submitted_at),
                                                   c.copies] for c in rows]))}
-        records.append(base | {"record_type": "docket_summary",
-                               "comments": sum(c.copies for c in rows), "too_short_to_compare": short})
+        records.append(seal(base | {"record_type": "docket_summary",
+                                    "comments": sum(c.copies for c in rows), "too_short_to_compare": short}))
         for group in groups:
             members = sorted((c for k in group for c in texts[k]), key=lambda c: c.doc_id)
             total = sum(c.copies for c in members)
             if total < params.min_comments:
                 continue
-            records.append(base | {
+            records.append(seal(base | {
                 "record_type": "comment_template_cluster",
                 "comments": total,
                 "distinct_texts": len(group),
                 "member_ids": [c.doc_id for c in members],
+                "members_sha256": _sha(canonical([[c.doc_id, _sha(c.body.encode()), _iso(c.submitted_at),
+                                                   c.copies] for c in members])),
                 "first_submitted_at": _iso(min(c.submitted_at for c in members)),
                 "last_submitted_at": _iso(max(c.submitted_at for c in members)),
                 "peak_24h_comments": _peak_24h(members),
@@ -146,10 +167,7 @@ def run(comments: Iterable[Comment], params: Params = Params()) -> list[dict]:
                     {_fold(c.filer_name) for c in members
                      if c.filer_name and len(names[_fold(c.filer_name)]) > 1}),
                 "interpretation": "Shared text only. Form letters are ordinary advocacy.",
-            })
-
-    for r in records:
-        r["record_id"] = _sha(canonical(r))
+            }, CLUSTER_IDENTITY))
     return records
 
 

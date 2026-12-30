@@ -1,5 +1,6 @@
 # @domain:   intelligence
 # @module:   cls_narrative_stage3
+# @loc:      gh_main
 # @status:   testing
 # @depends:  NONE
 
@@ -14,6 +15,10 @@ Input JSONL, one document per line:
     {"doc_id", "outlet" (domain), "url", "published_at" (ISO 8601 with offset),
      "title", "body"}
 published_at is the outlet's publication time, never the harvest time.
+
+record_id names the finding: a cluster keeps its ID when unrelated documents
+join the corpus, so the ledger holds it once. content_sha256 covers the whole
+record, including the corpus it was measured in.
 
 Usage: python -m cls_narrative.stage3 docs.jsonl ledger.jsonl
 """
@@ -35,6 +40,8 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 SCHEMA = "cls_narrative.stage3/1"
+# Left out on purpose: corpus_sha256 and the similarities, which shift with the corpus.
+CLUSTER_IDENTITY = ("schema", "record_type", "params", "members")
 
 
 @dataclass(frozen=True)
@@ -44,6 +51,10 @@ class Params:
     min_outlets: int = 3
     min_tokens: int = 40          # shorter texts match on too little
     upstream_slack_hours: int = 1  # tolerated timestamp skew for wire originals
+
+
+def nfc(text: str) -> str:
+    return unicodedata.normalize("NFC", text)
 
 
 @dataclass(frozen=True)
@@ -60,7 +71,6 @@ class Doc:
         ts = datetime.fromisoformat(d["published_at"].replace("Z", "+00:00"))
         if ts.tzinfo is None:
             raise ValueError(f"{d['doc_id']}: published_at has no UTC offset")
-        nfc = lambda s: unicodedata.normalize("NFC", s)
         outlet = nfc(d["outlet"]).strip().lower().removeprefix("www.")
         return cls(nfc(d["doc_id"]), outlet, nfc(d["url"]),
                    ts.astimezone(timezone.utc), nfc(d["title"]), nfc(d["body"]))
@@ -68,32 +78,47 @@ class Doc:
 
 # ── Attribution filter ───────────────────────────────────────────────────────
 
-_AGENCY = r"(?:The Associated Press|Associated Press|AP|Reuters|AFP|Agence France-Presse|UPI|United Press International|Bloomberg)"
+_AGENCY = (r"(?:The Associated Press|Associated Press|AP|Reuters|AFP|Agence France-Presse|UPI|United Press International"
+           r"|Bloomberg News|Bloomberg|Tribune News Service|The Canadian Press|Canadian Press)")
+_CREDIT = r"\((?:AP|Reuters|AFP|UPI|TNS)\)"
+# A byline crediting an agency: "By JANE DOE, Associated Press". It may be followed
+# by the story on the same line, because feed text often loses its line breaks.
+# Bloomberg needs a separator, or "By Michael R. Bloomberg" would read as a credit.
+_NAME = r"[^\W\d_a-z][\w.'’-]*(?:[ \t]+[^\W\d_a-z][\w.'’-]*){1,3}"
+_BYLINE = (rf"(?m)^\s*(?:By|BY)[ \t]+{_NAME}(?:(?:,[ \t]*(?:and[ \t]+)?|[ \t]+and[ \t]+){_NAME})*"
+           rf"(?:[ \t]*[,|/•·–—-][ \t]*|[ \t]+(?!Bloomberg)){_AGENCY}\b"
+           r"(?![ \t]+(?:Institute|Law|Government|Foundation|Center|Philanthropies)\b)")
 # (kind, pattern, search only the head of the body)
 _MARKERS: tuple[tuple[str, re.Pattern, bool], ...] = (
     ("press_release", re.compile(r"/\s*PRNewswire(?:-\w+)?\s*/|\((?:BUSINESS WIRE|GLOBE NEWSWIRE)\)"
                                  r"|\bGLOBE NEWSWIRE\)|\bFOR IMMEDIATE RELEASE\b"), True),
-    ("wire", re.compile(r"\((?:AP|Reuters|AFP|UPI)\)\s*[—–-]"), True),
+    ("wire", re.compile(rf"{_CREDIT}\s*[—–-]"), True),
+    ("wire", re.compile(_BYLINE), True),
     ("wire", re.compile(rf"(?m)^\s*(?:By\s+)?{_AGENCY}\s*$"), False),
     ("wire", re.compile(rf"(?:©|\bCopyright\b)[^\n]{{0,40}}{_AGENCY}"), False),
     ("syndicated", re.compile(r"(?i)\b(?:originally (?:published|appeared)\b|republished (?:from|with)\b|syndicated from\b"
                               r"|this (?:story|article) was (?:first )?published (?:by|in|on)\b)"), False),
-    ("cites_wire", re.compile(rf"(?i:\baccording to|\breported by) {_AGENCY}\b|\b{_AGENCY} (?i:reported)\b"), False),
 )
+# Citing an agency for a fact does not make the article wire copy: noted, never excluded.
+_CITES_WIRE = re.compile(rf"(?i:\baccording to|\breported by) {_AGENCY}\b|\b{_AGENCY} (?i:reported)\b")
 
 
 def attribution(doc: Doc) -> Optional[str]:
-    """The kind of explicit attribution the document carries, or None."""
+    """How the document credits its whole text to someone else, or None."""
     for kind, pattern, head_only in _MARKERS:
         if pattern.search(doc.body[:300] if head_only else doc.body):
             return kind
     return None
 
 
+def cites_wire(doc: Doc) -> bool:
+    return bool(_CITES_WIRE.search(doc.body))
+
+
 # ── TF-IDF ───────────────────────────────────────────────────────────────────
 
 _WORD = re.compile(r"[^\W_]+")
-_DATELINE = re.compile(r"^.{0,120}?(?:\((?:AP|Reuters|AFP|UPI)\)|/\s*PRNewswire(?:-\w+)?\s*/)\s*[—–-]*\s*", re.S)
+_DATELINE = re.compile(rf"^.{{0,120}}?(?:{_CREDIT}|/\s*PRNewswire(?:-\w+)?\s*/)\s*[—–-]*\s*", re.S)
 
 
 def tokens(doc: Doc) -> list[str]:
@@ -132,6 +157,15 @@ def canonical(obj) -> bytes:
 
 def _sha(obj) -> str:
     return hashlib.sha256(canonical(obj)).hexdigest()
+
+
+def seal(record: dict, identity: Iterable[str] = ()) -> dict:
+    """Add content_sha256 (every field) and record_id (the identity fields, or
+    every field when none are named)."""
+    content = _sha(record)
+    keys = tuple(identity)
+    return record | {"content_sha256": content,
+                     "record_id": _sha({k: record[k] for k in keys}) if keys else content}
 
 
 def _iso(ts: datetime) -> str:
@@ -189,8 +223,8 @@ def run(docs: Iterable[Doc], params: Params = Params()) -> list[dict]:
     corpus = _sha([[d.doc_id, d.outlet, d.url, _iso(d.published_at),
                     hashlib.sha256(d.body.encode()).hexdigest()] for d in docs])
     base = {"schema": SCHEMA, "stage": 3, "params": asdict(params), "corpus_sha256": corpus}
-    records = [base | {"record_type": "run_summary", "documents": len(docs),
-                       "excluded": [excluded[k] for k in sorted(excluded)]}]
+    records = [seal(base | {"record_type": "run_summary", "documents": len(docs),
+                            "excluded": [excluded[k] for k in sorted(excluded)]})]
 
     for members in clusters:
         # A member that names or links another member's outlet is not independent.
@@ -203,7 +237,7 @@ def run(docs: Iterable[Doc], params: Params = Params()) -> list[dict]:
             continue
         pairs = [[a.doc_id, b.doc_id, sim(a.doc_id, b.doc_id)]
                  for i, a in enumerate(members) for b in members[i + 1:]]
-        records.append(base | {
+        records.append(seal(base | {
             "record_type": "convergence_cluster",
             "cluster_key": _sha(sorted(m.doc_id for m in members)),
             "independent_outlets": outlets,
@@ -215,11 +249,9 @@ def run(docs: Iterable[Doc], params: Params = Params()) -> list[dict]:
             "pair_similarity_bp": pairs,
             "min_similarity_bp": min(p[2] for p in pairs),
             "cross_citations": citing,
+            "cites_wire": sorted(m.doc_id for m in members if cites_wire(m)),
             "interpretation": "Text convergence only. Not evidence of coordination or intent.",
-        })
-
-    for r in records:
-        r["record_id"] = _sha(r)
+        }, CLUSTER_IDENTITY))
     return records
 
 

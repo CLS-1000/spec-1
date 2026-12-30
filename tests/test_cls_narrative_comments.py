@@ -1,5 +1,13 @@
+# @domain:   tests
+# @module:   test_cls_narrative_comments
+# @loc:      gh_main
+# @status:   testing
+# @depends:  cls_narrative
+
 import json
 import random
+
+import pytest
 
 from cls_narrative.comments import Comment, main, run
 
@@ -52,3 +60,27 @@ def test_order_independent_and_cli_idempotent(tmp_path, capsys):
                                        "submitted_at": "2026-12-01T00:00:00Z"}) + "\n" for i in range(3)))
     assert main([str(src), str(out)]) == 0 and main([str(src), str(out)]) == 0
     assert "0 records written" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("count", [3, 30, 300])
+def test_a_personalised_letter_is_found_at_any_size(count):
+    rows = [c(i, LETTER + " " + " ".join(f"own{i}x{j}" for j in range(8))) for i in range(count)]
+    assert [r["comments"] for r in found(run(rows))] == [count]
+
+
+def test_same_topic_in_different_words_does_not_match():
+    rows = [
+        c(1, "Please reject this rule. Small farms in our county cannot absorb higher costs, and my family has "
+             "worked the same land for three generations without a problem."),
+        c(2, "The proposed rule is bad for clean water and bad for farmers. I run a dairy outside town and the "
+             "extra paperwork alone would take me a day every week."),
+        c(3, "As a teacher I worry about what my students drink. The agency should keep the water protections "
+             "in place and find another way to help small farms with costs."),
+    ]
+    assert not found(run(rows))
+
+
+def test_unrelated_comment_does_not_change_the_cluster_id():
+    rows = [c(i) for i in range(3)]
+    other = c(9, " ".join(f"word{i}" for i in range(30)))
+    assert found(run(rows))[0]["record_id"] == found(run(rows + [other]))[0]["record_id"]
