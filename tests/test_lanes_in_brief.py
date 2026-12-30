@@ -19,6 +19,8 @@ from spec1_core.app import cycle
 from spec1_core.briefing import generator, lane_digest
 from spec1_core.congressional import collector
 from spec1_core.intelligence.store import anchor_to_home
+from spec1_core.psyop import scorer
+from spec1_labels import BRIEF_PSYOP_WORDING
 from spec1_lanes import psyop, quant, runner, store, web
 from spec1_lanes.record import LaneRecord
 from spec1_lanes.registry import LANES
@@ -149,9 +151,29 @@ def test_standard_prompt_carries_lanes_and_the_psyop_measurement():
     records = [{"signal_source": "rand", "pattern": "p", "confidence": 0.7, "classification": "INVESTIGATE"}]
     _, user = generator.build_brief_prompts(records, stats)
     assert "OFFICIAL RECORD LANES" in user and "[BILLS] H.R. 1 (IH)" in user
-    assert "Label: PSYOP_CANDIDATE · score 6 · patterns: NARRATIVE_CLUSTER" in user
+    assert "Result: Pattern score above the review threshold · score 6 · patterns: NARRATIVE_CLUSTER" in user
     assert "{lane_records}" not in user and "{psyop_measurement}" not in user
     assert stats["brief_lanes"]["bills"] >= 1
+
+
+@pytest.mark.parametrize("label, score", [("PSYOP_CANDIDATE", 6), ("PSYOP_CONFIRMED", 9)])
+def test_scorer_labels_never_reach_a_brief(label, score):
+    stats = {"run_id": "run-x", "psyop_classification": label, "psyop_score": score,
+             "psyop_patterns_fired": ["NARRATIVE_CLUSTER"], "psyop_evidence_chains": []}
+    wording = BRIEF_PSYOP_WORDING[label]
+    for mode in ("standard", "geopolitics", "legislative"):
+        text = "\n".join(generator.build_brief_prompts([], stats, mode=mode))
+        assert "PSYOP_C" not in text
+        assert wording in text or mode == "legislative"      # that desk's prompt carries no psyop line
+    fallback = generator._fallback_brief(stats, [], reason="test")
+    assert "PSYOP_C" not in fallback and wording in fallback
+    assert "PSYOP_C" not in generator.handoff_doc([], stats)
+    assert stats["psyop_classification"] == label            # the stored label is untouched
+
+
+def test_brief_wording_covers_every_label_the_scorer_gives_over_its_threshold():
+    over = {scorer._classify(score) for score in range(scorer.THRESHOLD_CANDIDATE, 20)}
+    assert over == set(BRIEF_PSYOP_WORDING)
 
 
 def test_a_noise_measurement_gives_the_brief_nothing_to_print():

@@ -124,6 +124,14 @@ PSYOP_CLEAN       = "CLEAN"
 
 # The cycle scorer's label for a score under its own candidate threshold.
 PSYOP_NOISE       = "NOISE"
+# Its labels for a score at or over its thresholds. Stored as they are, but never
+# sent to a brief: a pattern score confirms nothing. Briefs get BRIEF_PSYOP_WORDING.
+PSYOP_CANDIDATE   = "PSYOP_CANDIDATE"
+PSYOP_CONFIRMED   = "PSYOP_CONFIRMED"
+BRIEF_PSYOP_WORDING = {
+    PSYOP_CANDIDATE: "Pattern score above the review threshold",
+    PSYOP_CONFIRMED: "Pattern score well above the review threshold; needs human review",
+}
 
 # ── Psyop pattern threat level ────────────────────────────────────────────────
 THREAT_HIGH   = "HIGH"
