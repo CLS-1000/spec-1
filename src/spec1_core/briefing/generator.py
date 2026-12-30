@@ -25,7 +25,7 @@ import re
 from datetime import datetime, timedelta, timezone
 
 
-from spec1_labels import BRIEF_RULE_FALLBACK_NOTE, LLM_TIER_CLAUDE_CLI, VERIF_CORROBORATED
+from spec1_labels import BRIEF_PSYOP_WORDING, BRIEF_RULE_FALLBACK_NOTE, LLM_TIER_CLAUDE_CLI, VERIF_CORROBORATED
 from spec1_core.briefing.templates import (
     TANGIBLE_GEO_SYSTEM_PROMPT,
     TANGIBLE_GEO_USER_PROMPT_TEMPLATE,
@@ -192,7 +192,7 @@ def _build_prompt(records: list[dict], cycle_stats: dict, mode: str = "standard"
         window_end=window_end,
         active_domains=active_domains,
         issue_number=issue_number,
-        psyop_classification=cycle_stats.get("psyop_classification", "—"),
+        psyop_classification=_psyop_wording(cycle_stats),
         psyop_score=cycle_stats.get("psyop_score", "—"),
         psyop_patterns_fired=cycle_stats.get("psyop_patterns_fired", []),
         evidence_count=len(raw_chains),
@@ -200,6 +200,12 @@ def _build_prompt(records: list[dict], cycle_stats: dict, mode: str = "standard"
         lane_records=lane_records,
         psyop_measurement=psyop_measurement,
     )
+
+
+def _psyop_wording(cycle_stats: dict) -> str:
+    """The scorer's label in the words a brief may use. Other values pass through."""
+    label = cycle_stats.get("psyop_classification", "—")
+    return BRIEF_PSYOP_WORDING.get(label, label)
 
 
 def _lane_blocks(cycle_stats: dict) -> tuple[str, str]:
@@ -345,7 +351,7 @@ def _fallback_brief(
     lines += [
         "",
         "### [Psyop Assessment]",
-        f"Classification: {cycle_stats.get('psyop_classification', '—')} · "
+        f"Classification: {_psyop_wording(cycle_stats)} · "
         f"Score: {cycle_stats.get('psyop_score', '—')} · "
         f"Patterns fired: {', '.join(patterns) if patterns else 'none'}",
         "",

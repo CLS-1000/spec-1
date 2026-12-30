@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from spec1_labels import PSYOP_NOISE
+from spec1_labels import BRIEF_PSYOP_WORDING, PSYOP_NOISE
 
 logger = logging.getLogger(__name__)
 
@@ -179,15 +179,17 @@ def format_psyop_measurement(cycle_stats: dict[str, Any]) -> str:
     """The cycle's own psyop pattern measurement, stated as a measurement.
 
     A NOISE result is under the scorer's own threshold, so the brief gets nothing
-    to print. The psyop lane still stores it.
+    to print. The psyop lane still stores it. The scorer's own labels are put in
+    plain words, because one of them says "confirmed" and a score confirms nothing.
     """
     if "psyop_classification" not in cycle_stats:
         return "(not measured this run)"
-    if cycle_stats["psyop_classification"] == PSYOP_NOISE:
+    label = cycle_stats["psyop_classification"]
+    if label == PSYOP_NOISE:
         return "(below the reporting threshold this run: leave psyop out of the brief)"
     chains = cycle_stats.get("psyop_evidence_chains") or []
     lines = [
-        f"Label: {cycle_stats.get('psyop_classification')} · score {cycle_stats.get('psyop_score')}"
+        f"Result: {BRIEF_PSYOP_WORDING.get(label, label)} · score {cycle_stats.get('psyop_score')}"
         f" · patterns: {', '.join(cycle_stats.get('psyop_patterns_fired') or []) or 'none'}",
     ]
     for chain in chains[:3]:
