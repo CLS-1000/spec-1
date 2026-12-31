@@ -108,7 +108,8 @@ Every cycle brief follows this structure. Sections are fixed. Order is fixed.
 
 ```
 EXECUTIVE SUMMARY
-What happened this cycle. Aggregate findings. Signal volume and quality.
+What happened, what it means, what is uncertain, and the strongest story to write.
+The news, not the run: signal counts and scores go elsewhere in the brief.
 Active language use great imact words with . Specific numbers. No hedg
 
 ELEVATED SIGNALS
