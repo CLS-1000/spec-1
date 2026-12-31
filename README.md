@@ -48,7 +48,7 @@ A pass shows the records have not changed since they were sealed. It does not sh
 
 `src/cls_civica/` turns every bill in an Oregon legislative session into a plain-language card: what happened, when, and where it stands. Every sentence cites the official rows it rests on.
 
-1. [proc_track](https://github.com/CLS-1000/proc_track) replays each bill's official action history from the Legislature's API and checks that every step was a legal move under chamber procedure. Anything it can't explain halts the build.
+1. [proc_track](https://github.com/CLS-1000/proc_track) replays each bill's official action history from the Legislature's API and checks every step against our map of how bills move through each chamber. Anything it can't explain halts the build.
 2. `cls_civica` writes the card from the replay.
 3. A publication gate checks that every claim cites rows in the sealed evidence. A card that fails is recorded as withheld, never dropped.
 4. Every card and its evidence go into a sealed, append-only chain (Ed25519). The site ships with the same offline verifier as above.

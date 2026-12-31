@@ -127,7 +127,7 @@ footer{border-top:1px solid var(--line);padding:1.4rem 0 2.4rem;color:var(--mute
 
   <section class="howto" id="check" aria-labelledby="check-h">
     <h2 id="check-h">How to check this yourself</h2>
-    <p>Every statement on this site was recorded, with the Legislature's own data behind it, before it was published. The whole record is sealed with the publisher's digital signature. If anyone changes, adds, removes or reorders a single line afterward, the check below fails.</p>
+    <p>Every statement on this site was recorded, with the Legislature's own data behind it, before it was published. The whole record is sealed with the publisher's digital signature. If anyone changes, removes or reorders a signed record afterward, the check below fails. If anyone adds records after the signature, the check still passes but reports them as <code>unsealed_tail</code>. Don't trust those.</p>
     <ol>
       <li><strong>Where the facts come from.</strong> Each bill's official action history, from the Oregon Legislature's public data service ({{ROWS}} recorded steps). The data file's fingerprint is <code>{{CACHE_SHA}}…</code>.</li>
       <li><strong>How each history was checked.</strong> Every step was replayed against Oregon's chamber procedure. A move that isn't allowed, or text the checker doesn't understand, stops the replay. That bill is then marked <em>Not verified</em> instead of guessed at. Not verified this session: {{UNVERIFIED}}.</li>
@@ -135,11 +135,11 @@ footer{border-top:1px solid var(--line);padding:1.4rem 0 2.4rem;color:var(--mute
       <li><strong>Check it on your own computer.</strong> No internet or special software needed, just Python. Download <a href="verify/chain.zip">the record</a>, <a href="verify/verify.py">verify.py</a>, <a href="verify/anchor.json">anchor.json</a> and <a href="verify/civica_publish_card_policy.py">the gate's rules</a>, then run:
 <pre>unzip chain.zip
 python3 verify.py chain --pubkey {{PUBKEY}} --anchor anchor.json --policy civica.publish_card=civica_publish_card_policy.py</pre>
-      A result of <code>exit 0</code> means nothing was changed after it was recorded. Copy the public key from <a href="{{KEY_SOURCE}}">the publisher's key page</a>, not from this page: a copied or fake version of this site can show any key it likes, but it can't produce a seal that passes with the real one. Key id <code>{{KEY_ID}}</code>, record ends at entry {{ANCHOR_SEQ}} (<code>{{ANCHOR_H}}</code>).</li>
+      A result of <code>exit 0</code> means the signed records haven't changed since they were signed. Copy the public key from <a href="{{KEY_SOURCE}}">the publisher's key page</a>, not from this page: a copied or fake version of this site can show any key it likes, but it can't produce a seal that passes with the real one. Key id <code>{{KEY_ID}}</code>, record ends at entry {{ANCHOR_SEQ}} (<code>{{ANCHOR_H}}</code>).</li>
     </ol>
     <div class="limits">
       <h3>What this does and doesn't prove</h3>
-      <p>It proves that what you see here matches what was recorded from the Legislature's public data, and that nothing was changed afterward. It does not prove the Legislature's own data is error-free. When we have found errors, we reported them. This site is about the public record of laws, including the laws about elections. It is not part of how ballots are cast or counted; that is run by county elections offices and the Oregon Secretary of State.</p>
+      <p>It proves that the signed records haven't changed since they were signed. It checks the downloaded record, not the text on this page. It does not prove the Legislature's own data is error-free. When we have found errors, we reported them. This site is about the public record of laws, including the laws about elections. It is not part of how ballots are cast or counted; that is run by county elections offices and the Oregon Secretary of State.</p>
     </div>
   </section>
 </main>
