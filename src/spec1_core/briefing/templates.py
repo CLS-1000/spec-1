@@ -200,3 +200,6 @@ VERIFIER_SYSTEM_PROMPT = (
     'Schema: {"verified": bool, "confidence": float, "reasoning": str, '
     '"classification": "' + VERIF_CORROBORATED + '"|"ESCALATE"|"INVESTIGATE"|"MONITOR"|"' + VERIF_CONFLICTED + '"|"ARCHIVE"}'
 )
+
+# The lead block of the rule-based brief, written when no model answers.
+RULE_LEAD_PROMPT_TEMPLATE: str = _load("rule_based_lead_prompt.md", "")

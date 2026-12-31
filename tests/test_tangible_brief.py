@@ -6,7 +6,7 @@ import pytest
 
 from spec1_core.briefing import generator
 from spec1_core.briefing.generator import build_brief_prompts, generate_brief, handoff_doc
-from spec1_core.briefing.writer import _extract_prompts
+from spec1_core.briefing.writer import _extract_prompts, summary_problems, write_brief_meta
 from spec1_core.tools.publication_generator import next_issue_number
 from spec1_labels import BRIEF_RULE_FALLBACK_NOTE
 
@@ -312,3 +312,109 @@ def test_a_cut_off_excerpt_is_marked_and_a_whole_one_is_not():
 def test_a_record_line_shows_when_the_item_ran(stored, shown):
     line = generator._format_record({**STORED, "signal_published_at": stored})
     assert ("published=" in line) == bool(shown) and shown in line
+
+
+# ─── The brief is a tool for writing an article ──────────────────────────────
+
+@pytest.mark.parametrize("mode", MODES)
+def test_every_brief_is_written_for_the_person_writing_the_article(mode):
+    sys_prompt, user_prompt = build_brief_prompts(RECORDS, STATS, mode=mode)
+    assert "write and publish an article from it" in sys_prompt
+    for label in ("What happened:", "What it means:", "What is uncertain:", "Strongest story:"):
+        assert f"- **{label}**" in sys_prompt
+    assert "must also appear in a Priority Development or a lead below" in sys_prompt
+    assert "no counts of signals or records" in sys_prompt
+    assert "Write the Executive Summary last" in user_prompt
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_the_lead_prompt_goes_from_source_to_article_plan(mode):
+    prompt = _extract_prompts(build_brief_prompts(RECORDS, STATS, mode=mode)[0])[0]
+    steps = ["Open and read each source", "background memo", "five questions", "records request",
+             "still unknown", "150-word pitch", "Plan the article"]
+    places = [prompt.index(s) for s in steps]
+    assert places == sorted(places)
+    assert "**The Story:**" in prompt and "**Why Now:**" in prompt
+    assert "Do not write the full article until I have added my reporting" in prompt
+
+
+FULL = {**STORED, "signal_title": "Tankers refuelled the strike, Navy says", "signal_url": "https://example.org/t",
+        "signal_published_at": "2026-12-28T10:00:00+00:00",
+        "signal_excerpt": "Tankers refuelled the strike, Navy says The Navy said {three} tankers flew on 27 December.",
+        "pattern": "[HIGH] The reporting from Military Times concerning Tankers, Str | gates=credibility"}
+
+
+def _section(brief, title):
+    return brief.split(f"### [{title}]")[1].split("\n### ")[0]
+
+
+def test_rule_brief_summary_gives_the_news_not_the_run():
+    stats = {**STATS, "signals_harvested": 682, "opportunities_found": 513}
+    brief = generator._fallback_brief(stats, [FULL])
+    summary = _section(brief, "Executive Summary")
+    assert "Tankers refuelled the strike, Navy says" in summary and "2026-12-28" in summary
+    assert "682" not in summary and "513" not in summary
+    assert "682 signals harvested" in _section(brief, "Signal Notes")
+    assert "Not assessed" in summary  # rules quote, they do not judge
+    assert summary_problems(brief) == []
+
+
+def test_rule_brief_lead_is_ready_to_work():
+    brief = generator._fallback_brief(dict(STATS), [FULL])
+    lead = _section(brief, "Story Leads")
+    assert "The reporting from" not in lead  # SPEC-1's own cut-off sentence
+    question = next(ln for ln in lead.splitlines() if ln.startswith("The question:"))
+    assert question.endswith("?")
+    for field in ("Who to call:", "Documents to request:", "Window:"):
+        assert field in lead
+    (prompt,) = _extract_prompts(brief)
+    assert "{three} tankers" in prompt  # feed text with braces passes through
+    assert "https://example.org/t" in prompt and "Plan the article" in prompt
+
+
+def test_rule_brief_makes_no_lead_from_an_archived_item():
+    brief = generator._fallback_brief(dict(STATS), [{**FULL, "outcome_classification": "ARCHIVE"}])
+    assert "No leads this cycle." in brief
+    assert "No story to write from this run" in _section(brief, "Executive Summary")
+
+
+def test_rule_brief_survives_a_missing_lead_prompt_file(monkeypatch):
+    monkeypatch.setattr(generator, "RULE_LEAD_PROMPT_TEMPLATE", "")
+    brief = generator._fallback_brief(dict(STATS), [FULL])
+    assert "**LEAD: [" in brief and "CLAUDE PROMPT" not in brief
+
+
+def test_an_opening_does_not_stop_at_an_abbreviation():
+    text = "The U.S. Navy and the U.S. Air Force moved tankers " + "to several bases " * 20
+    assert generator._record_opening({"signal_excerpt": text}).endswith("…")
+
+
+GOOD = """## [EXECUTIVE SUMMARY]
+**What happened:** Moscow freed 1,702 prisoners.
+**What it means:** The deal held.
+**What is uncertain:** The second half.
+
+## [PRIORITY DEVELOPMENTS]
+Moscow freed 1702 prisoners.
+"""
+
+
+@pytest.mark.parametrize("brief, problem", [
+    (GOOD, None),
+    (GOOD.replace("[EXECUTIVE SUMMARY]", "E X E C U T I V E   S U M M A R Y"), None),
+    ("## [STORY LEADS]\ntext", "no executive summary"),
+    ("## [EXECUTIVE SUMMARY]\n\n## [NEXT]\ntext", "is empty"),
+    (GOOD.replace("**What is uncertain:** The second half.", ""), "no line for: What is uncertain"),
+    (GOOD.replace("Moscow freed 1702", "Moscow freed 1700"), "nowhere below it: 1702"),
+])
+def test_summary_problems(brief, problem):
+    found = summary_problems(brief)
+    assert found == [] if problem is None else any(problem in f for f in found)
+
+
+def test_summary_problems_go_in_the_sidecar(tmp_path):
+    import json
+    path = tmp_path / "spec1_brief_2026-12-31.md"
+    path.write_text("## [STORY LEADS]\ntext", encoding="utf-8")
+    meta = write_brief_meta(path, run_id="r", records_tier="rule_based", brief_source="rules")
+    assert json.loads(meta.read_text())["summary_problems"] == ["The brief has no executive summary."]

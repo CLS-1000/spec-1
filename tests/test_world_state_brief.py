@@ -207,8 +207,7 @@ def _spec(rowids: dict[str, int]) -> dict:
     return {
         "brief_date": "2026-11-20",
         "writer": "test",
-        "executive_summary": ("{{count:records}} records; top {{top:score}} from {{top:source}} "
-                              "({{top:record}}); {{count:elevated}} above {{threshold:elevated}}."),
+        "executive_summary": "{{source:%d}} reports a new site; the date is contested." % rowids["rec-0001"],
         "elevated_note": "{{count:elevated}} model-tier records crossed the threshold.",
         "elevated": [{"rowid": rowids["rec-0001"], "headline": "Top item",
                       "note": "Scored {{score:%d}}." % rowids["rec-0001"]}],
@@ -265,6 +264,8 @@ def test_good_brief_validates(brief_paths):
     (lambda s, r: s["leads"][0].pop("who_to_call"), "missing who_to_call"),
     (lambda s, r: s["leads"][0]["documents"].pop("pull_now"), "pull_now"),
     (lambda s, r: s.update(executive_summary="The top score was 0.961."), "bare score '0.961'"),
+    (lambda s, r: s.update(executive_summary="The pack holds {{count:records}} records."),
+     "must report the news, not the run"),
     (lambda s, r: s["leads"][0].update(rowids=[r["rec-0004"]]), "only model-tier"),
     (lambda s, r: s["leads"][0].update(rowids=[r["rec-0005"]]), "tier unknown"),
     (lambda s, r: s["leads"][0].update(rowids=[999999]), "not in the pack"),

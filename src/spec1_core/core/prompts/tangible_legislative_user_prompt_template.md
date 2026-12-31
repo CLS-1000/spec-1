@@ -56,4 +56,7 @@ hours", put only events dated inside it; a date with no time counts as inside if
 it is on or before the last day. Put later dates under "7-day outlook". The
 Executive Summary and the boxes must agree on which side of the window a date falls.
 
+Write the Executive Summary last, from the finished developments and leads, so
+that nothing in it is missing below. It opens on the news, not on this run.
+
 Use only the sources, check confidence numbers and gates given above.

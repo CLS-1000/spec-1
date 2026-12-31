@@ -243,3 +243,13 @@ class TestBriefStore:
     def test_no_file_returns_none_for_latest(self, tmp_path):
         store = BriefStore(jsonl_path=tmp_path / "missing.jsonl", briefs_dir=tmp_path)
         assert store.latest() is None
+
+
+def test_summary_quotes_the_items_and_not_the_run():
+    from cls_world_brief.producer import produce_brief
+
+    records = [{"content": "Iran moved tankers through the strait on Monday", "record_id": "r1"}] * 3
+    summary = produce_brief(records, date="2026-12-31").summary
+    assert "Iran moved tankers" in summary and "What is uncertain:" in summary
+    assert "processing" not in summary and "elevated activity" not in summary
+    assert "No story to write" in produce_brief([], date="2026-12-31").summary
