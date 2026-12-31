@@ -20,7 +20,8 @@ Prose placeholders (expanded from the pack)::
 ``validate`` fails loudly (``BriefValidationError`` listing every problem)
 on: a missing section; fewer than 3 or more than 5 leads; a lead missing any
 field or any of Claude-prompt Steps 1-4; a step that looks cut off; a score
-typed into prose instead of a placeholder; a rowid not in the pack; analysis
+typed into prose instead of a placeholder; an executive summary that reports
+the run (counts, top score, threshold) instead of the news; a rowid not in the pack; analysis
 citing a record whose tier is not a real model; an elevated signal that is
 not ELEVATED. Nothing is written when validation fails.
 """
@@ -288,6 +289,11 @@ def validate(brief: Brief) -> None:
     for key in ("brief_date", "executive_summary", "elevated_note", "domains", "leads"):
         if not spec.get(key) and spec.get(key) != []:
             problems.append(f"missing section: {key}")
+    run_facts = sorted({m.group(0) for m in _PLACEHOLDER.finditer(spec.get("executive_summary") or "")
+                        if m.group(1) in ("count", "top", "threshold")})
+    if run_facts:
+        problems.append("executive_summary: must report the news, not the run "
+                        f"({', '.join(run_facts)}); the counts already print in the header line")
     names = [d.get("name") for d in spec.get("domains") or []]
     if tuple(names) != DOMAIN_NAMES:
         problems.append(f"domain briefings must be exactly {list(DOMAIN_NAMES)} in order, got {names}")

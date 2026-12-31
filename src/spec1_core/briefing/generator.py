@@ -27,6 +27,7 @@ from datetime import datetime, timedelta, timezone
 
 from spec1_labels import BRIEF_PSYOP_WORDING, BRIEF_RULE_FALLBACK_NOTE, LLM_TIER_CLAUDE_CLI, VERIF_CORROBORATED
 from spec1_core.briefing.templates import (
+    RULE_LEAD_PROMPT_TEMPLATE,
     TANGIBLE_GEO_SYSTEM_PROMPT,
     TANGIBLE_GEO_USER_PROMPT_TEMPLATE,
     TANGIBLE_LEG_SYSTEM_PROMPT,
@@ -35,7 +36,7 @@ from spec1_core.briefing.templates import (
     TANGIBLE_USER_PROMPT_TEMPLATE,
 )
 from spec1_core.config.calibration import SIGNAL_EXCERPT_CHARS
-from spec1_core.intelligence.ranking import reading_order
+from spec1_core.intelligence.ranking import is_archived, reading_order
 
 try:
     from zoneinfo import ZoneInfo
@@ -248,6 +249,84 @@ def _record_summary(record: dict, limit: int = 160) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
+def _record_opening(record: dict, limit: int = 160) -> str:
+    """What the item says, in the publisher's words: its title, or the opening of its excerpt.
+
+    ``pattern`` is a sentence SPEC-1 builds from keywords and cuts at 80
+    characters, so it is only used when a record holds no text of its own.
+    """
+    title = " ".join(str(record.get("signal_title") or record.get("title") or "").split())
+    excerpt = " ".join(str(record.get("signal_excerpt") or "").split())
+    text = title or excerpt
+    if not text:
+        return _record_summary(record, limit)
+    if len(text) <= limit:
+        return text
+    # End on a sentence when one closes in range ("U.S." does not), else on a whole word.
+    ends = [m.end() for m in re.finditer(r"(?:(?<![A-Z.])\.|[?!])[\"'”’)]?(?=\s)", text[:limit])]
+    if ends and ends[-1] >= 40:
+        return text[: ends[-1]]
+    return text[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+
+
+def _published(record: dict) -> str:
+    """The day the item ran, or "" when the record holds no usable date."""
+    day = str(record.get("signal_published_at") or record.get("published_at") or "")[:10]
+    return day if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) else ""
+
+
+def _source_name(record: dict) -> str:
+    return str(record.get("signal_source") or "unknown").replace("_", " ").upper()
+
+
+def _fallback_summary(lead_pool: list[dict]) -> list[str]:
+    """The four summary lines, from the leads below them. Rules can quote; they cannot judge."""
+    if not lead_pool:
+        return ["No story to write from this run: nothing in it is worth a lead."]
+    items = "; ".join(
+        f"“{_record_opening(r)}” ({_source_name(r)}{', ' + _published(r) if _published(r) else ''})"
+        for r in lead_pool
+    )
+    return [
+        f"**What happened:** The items to read first, in their publishers' words: {items}.",
+        "",
+        "**What it means:** Not assessed. No model read these items together, and fixed rules cannot judge meaning.",
+        "",
+        "**What is uncertain:** Whether other sources confirm them. SPEC-1 holds only the opening of each "
+        "item, and the dates are when the items ran, not when the events happened.",
+        "",
+        f"**Where to start:** The first lead below, from {_source_name(lead_pool[0])}. It ranks first by its "
+        "check result, not by news value, so read it before choosing it.",
+    ]
+
+
+def _fallback_lead(record: dict) -> list[str]:
+    """One lead with everything the rules can fill in, and a prompt to do the rest."""
+    title = _record_opening(record, 120)
+    link = record.get("signal_url") or "no link stored"
+    conf = _record_conf(record)
+    question = "What does this item report as fact, and which record or second source confirms it?"
+    lines = [
+        "",
+        f"**LEAD: [{title}]**",
+        f"Signal: {_source_name(record)}, published {_published(record) or 'date not stored'}, "
+        f"check confidence {conf:.2f}",
+        f"The question: {question}",
+        "Who to call: The author, then the people and agencies the full article names.",
+        f"Documents to request: The records the article cites. Start from {link}",
+        "Window: Not assessed. Check that the story is still open before you pitch it.",
+        f"Confidence: {'HIGH' if conf >= 0.7 else 'MEDIUM' if conf >= 0.4 else 'LOW'} "
+        "(in the check's label, not in the story)",
+    ]
+    if RULE_LEAD_PROMPT_TEMPLATE.strip():
+        excerpt = " ".join(str(record.get("signal_excerpt") or "").split())
+        lines += ["", RULE_LEAD_PROMPT_TEMPLATE.strip().format(
+            title=title, source=_source_name(record), published=_published(record) or "on a date not stored",
+            link=link, excerpt=f"“{excerpt}”" if excerpt else "none stored; open the link.", question=question,
+        )]
+    return lines
+
+
 def _fallback_brief(
     cycle_stats: dict,
     records: list[dict] | None = None,
@@ -278,11 +357,13 @@ def _fallback_brief(
     geo = [r for r in remaining if _classify_domain(r) == "geo"][:5]
     cyber = [r for r in remaining if _classify_domain(r) == "cyber"][:5]
 
+    lead_pool = [r for r in sorted(elevated, key=_record_conf, reverse=True) + remaining if not is_archived(r)][:3]
+
     def _bullet(r: dict) -> str:
         url = r.get("signal_url", "")
         url_str = f" <{url}>" if url else ""
         return (
-            f"- **{str(r.get('signal_source', 'unknown')).upper()}** — {_record_summary(r)} "
+            f"- **{_source_name(r)}** — {_record_opening(r)} "
             f"(confidence {_record_conf(r):.2f}){url_str}"
         )
 
@@ -291,17 +372,8 @@ def _fallback_brief(
         "",
         f"*AI brief unavailable — {reason}. {BRIEF_RULE_FALLBACK_NOTE}.*",
         "",
-        f"**Run:** {run_id}  ",
-        f"**Completed:** {finished}  ",
-        f"**Signals harvested:** {harvested}  ",
-        f"**Opportunities found:** {opportunities}  ",
-        f"**Records stored:** {stored}",
-        "",
         "### [Executive Summary]",
-        f"The cycle harvested {harvested} signals, {opportunities} cleared all four gates "
-        f"and {stored} records were stored. {len(elevated)} record(s) were elevated "
-        "(CORROBORATED or ESCALATE). No narrative synthesis was performed; "
-        "treat every entry as unverified until reviewed.",
+        *_fallback_summary(lead_pool),
         "",
         "### [Elevated Signals]",
     ]
@@ -328,24 +400,13 @@ def _fallback_brief(
         lines.append("No psyop patterns detected this cycle.")
 
     lines += ["", "### [Story Leads]"]
-    lead_pool = (sorted(elevated, key=_record_conf, reverse=True) + remaining)[:3]
-    if lead_pool:
-        for r in lead_pool:
-            lines += [
-                "",
-                f"**LEAD: [{_record_summary(r, 90)}]**",
-                f"Signal: {r.get('signal_source', 'unknown')}, "
-                f"confidence {_record_conf(r):.2f}",
-                f"The question: {_record_summary(r, 200)}",
-                f"Documents to request: {r.get('signal_url') or '—'}",
-                f"Confidence: {'HIGH' if _record_conf(r) >= 0.7 else 'MEDIUM' if _record_conf(r) >= 0.4 else 'LOW'}",
-            ]
-    else:
+    for r in lead_pool:
+        lines += _fallback_lead(r)
+    if not lead_pool:
         lines.append("No leads this cycle.")
 
     lines += ["", "### [Watch List — Tomorrow]"]
-    watch = (sorted(elevated, key=_record_conf, reverse=True) + remaining)[:3]
-    lines += [f"- {r.get('signal_source', 'unknown')}: {_record_summary(r, 100)}" for r in watch] \
+    lines += [f"- {_source_name(r)}: any follow-up to “{_record_opening(r, 100)}”" for r in lead_pool] \
         or ["- Nothing to monitor."]
 
     lines += [
@@ -356,6 +417,9 @@ def _fallback_brief(
         f"Patterns fired: {', '.join(patterns) if patterns else 'none'}",
         "",
         "### [Signal Notes]",
+        f"Run {run_id}, completed {finished}. {harvested} signals harvested, {opportunities} cleared all four "
+        f"gates, {stored} records stored, {len(elevated)} elevated (CORROBORATED or ESCALATE).",
+        "",
     ]
     if errors:
         lines.append(f"**Harvest errors ({len(errors)}):**")

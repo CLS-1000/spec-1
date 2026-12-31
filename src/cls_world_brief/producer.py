@@ -50,27 +50,22 @@ def _build_headline(records: list[dict]) -> str:
 
 
 def _build_summary(sections: list[BriefSection], total_records: int) -> str:
-    """Build a 2-3 paragraph executive summary from sections."""
-    date_str = datetime.now(timezone.utc).strftime("%d %B %Y")
-    active_sections = [s for s in sections if s.body.strip()]
-    section_titles = ", ".join(s.title for s in active_sections[:4])
+    """Executive summary: what the first items say, then what is not known.
 
-    para1 = (
-        f"SPEC-1 intelligence cycle completed on {date_str}, processing {total_records} "
-        f"signals from open sources. Key activity detected across: {section_titles or 'multiple domains'}."
-    )
-    para2_parts = []
-    for sec in active_sections[:3]:
-        first_sentence = sec.body.split(".")[0].strip()
-        if first_sentence:
-            para2_parts.append(first_sentence)
-    para2 = ". ".join(para2_parts) + "." if para2_parts else "Analysis ongoing."
-
-    para3 = (
-        f"A total of {len(active_sections)} intelligence domain(s) show elevated activity. "
-        "Analysts should prioritise records classified as Corroborated or Escalate."
-    )
-    return "\n\n".join([para1, para2, para3])
+    Rule-based, so it quotes the sections below it and judges nothing.
+    """
+    firsts = []
+    for sec in sections:
+        line = next((ln.lstrip("• ").strip() for ln in sec.body.splitlines() if ln.strip()), "")
+        if line:
+            firsts.append(f"{sec.title}: {line}")
+    if not firsts:
+        return f"No story to write from these {total_records} records: none matched a section of the brief."
+    return "\n\n".join([
+        "What happened: the first item in each section reads as follows. " + " | ".join(firsts[:3]),
+        "What it means: not assessed. Fixed rules picked these items by topic and rank.",
+        "What is uncertain: whether other sources confirm them. Open each source before writing from it.",
+    ])
 
 
 def _records_for_section(

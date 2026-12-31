@@ -29,6 +29,8 @@ A hand-written brief is publishable only if the records behind it are `llm_verif
 ## [Sidecars]
 
 Every brief gets `<brief>.meta.json` with `records_tier`, `brief_source` and `analysis_tier`.
+It also lists `summary_problems`: a missing executive summary, a missing line in it, or a number
+that appears nowhere below it. They are notes for the writer and never block a brief.
 
 ```
 brief analysis_tier = llm_verified  only if  records_tier == llm_verified

@@ -193,6 +193,8 @@ def build_record_dict(record, *, sig, ps, opp, inv, outcome, run_id: str, enviro
         "source_type": sig.source_type,
         "signal_url": sig.url,
         "signal_published_at": published_at,
+        # JSONL only: the SQLite table has no column for it, and the writer skips it.
+        "signal_title": str((getattr(sig, "metadata", None) or {}).get("title") or ""),
         "environment": environment,
         "opportunity_id": opp.opportunity_id,
         "opportunity_score": opp.score,

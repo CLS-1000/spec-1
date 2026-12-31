@@ -99,6 +99,50 @@ def brief_content_words(text: str) -> int:
     return sum(1 for tok in body.split() if _WORD_RE.search(tok))
 
 
+SUMMARY_LABELS = ("What happened", "What it means", "What is uncertain")
+# A number as printed: 1,702 / 0.86 / 58. Whole tokens, so "9" does not match "2026".
+_NUMBER_RE = re.compile(r"(?<![\w.,])\d[\d,]*(?:\.\d+)?")
+
+
+def _numbers(text: str) -> set[str]:
+    return {n.rstrip(",").replace(",", "") for n in _NUMBER_RE.findall(text)}
+
+
+def summary_problems(brief: str) -> list[str]:
+    """What is wrong with *brief*'s executive summary, as plain sentences.
+
+    Checks that it exists, that it says what happened, what it means and what
+    is uncertain, and that each number in it also appears further down. It
+    cannot tell whether a sentence is true. A note for the writer: it never
+    blocks a brief.
+    """
+    lines = brief.splitlines()
+    start = level = None
+    for i, line in enumerate(lines):
+        m = _HEADING_RE.match(line.strip())
+        # Older mastheads space the letters out: "E X E C U T I V E  S U M M A R Y".
+        if m and re.sub(r"[^a-z]", "", m.group(2).lower()) == "executivesummary":
+            start, level = i + 1, len(m.group(1))
+            break
+    if start is None or level is None:
+        return ["The brief has no executive summary."]
+    end = len(lines)
+    for j in range(start, len(lines)):
+        m = _HEADING_RE.match(lines[j].strip())
+        if m and len(m.group(1)) <= level:
+            end = j
+            break
+    summary = "\n".join(lines[start:end])
+    if not _WORD_RE.search(summary):
+        return ["The executive summary is empty."]
+    problems = [f"The executive summary has no line for: {label}." for label in SUMMARY_LABELS
+                if label.lower() not in summary.lower()]
+    loose = sorted(_numbers(summary) - _numbers("\n".join(lines[end:])))
+    if loose:
+        problems.append(f"Numbers in the executive summary that appear nowhere below it: {', '.join(loose)}.")
+    return problems
+
+
 def _claude_prompt_blocks(lines: list[str]) -> list[str]:
     """The ``> **CLAUDE PROMPT:**`` blockquotes of the older brief format."""
     prompts = []
@@ -359,6 +403,12 @@ def write_brief_meta(
         "analysis_tier": brief_analysis_tier(records_tier, brief_source),
         "written_at": datetime.now(timezone.utc).isoformat(),
     }
+    try:
+        meta["summary_problems"] = summary_problems(brief_path.read_text(encoding="utf-8"))
+    except OSError:
+        meta["summary_problems"] = ["The brief could not be read."]
+    for problem in meta["summary_problems"]:
+        logger.warning("%s: %s", brief_path.name, problem)
     text = json.dumps(meta, indent=2) + "\n"
     out = meta_path_for(brief_path)
     with _lock:
@@ -459,4 +509,7 @@ if __name__ == "__main__":
     if _a.check:
         _why = publish_block_reason(_a.check)
         print(f"REFUSED: {_why}" if _why else "OK: publishable")
+        if Path(_a.check).is_file():
+            for _note in summary_problems(Path(_a.check).read_text(encoding="utf-8")):
+                print(f"NOTE: {_note}")
         sys.exit(1 if _why else 0)
