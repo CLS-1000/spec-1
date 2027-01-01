@@ -1,0 +1,265 @@
+2027-01-01T20:43:30Z [INFO] __main__: LLM config: ollama_model=llama3.2:triage (source=default, Llama 3.2 Community License — commercial use: yes (subject to Meta MAU terms).) | chat_model=llama3.2:3b (source=default) | ollama_url=http://localhost:11434 (source=default) | timeouts=180s/600s | claude=claude-haiku-5-5/claude-sonnet-5-5 [inactive (no ANTHROPIC_API_KEY)]
+2027-01-01T20:43:30Z [INFO] __main__: LLM config: ollama_model=llama3.2:triage (source=default, Llama 3.2 Community License — commercial use: yes (subject to Meta MAU terms).) | chat_model=llama3.2:3b (source=default) | ollama_url=http://localhost:11434 (source=default) | timeouts=180s/600s | claude=claude-haiku-5-5/claude-sonnet-5-5 [inactive (no ANTHROPIC_API_KEY)]
+2027-01-01T20:43:30Z [INFO] __main__: Resolved intelligence store path: /home/runner/work/spec-1/spec-1/spec1_intelligence.jsonl
+2027-01-01T20:43:30Z [INFO] __main__: Resolved intelligence store path: /home/runner/work/spec-1/spec-1/spec1_intelligence.jsonl
+2027-01-01T20:43:30Z [INFO] cls_db.migrate: 0 migration(s) applied
+2027-01-01T20:43:30Z [INFO] cls_db.migrate: 0 migration(s) applied
+
+============================================================
+  SPEC-1 Intelligence Engine — Cycle Start
+  run_id    : run-bd595a3a6daa
+  environment: production
+  store     : /home/runner/work/spec-1/spec-1/spec1_intelligence.jsonl
+  started   : 2027-01-01T20:43:30.758962+00:00
+  mode      : triage-only (no model)
+============================================================
+
+[1/7] Harvesting RSS feeds...
+      - war_on_the_rocks: https://warontherocks.com/feed/
+      - cipher_brief: https://www.thecipherbrief.com/feed
+      - just_security: https://www.justsecurity.org/feed/
+      - rand: https://www.rand.org/blog.xml
+      - atlantic_council: https://www.atlanticcouncil.org/feed/
+      - defense_one: https://www.defenseone.com/rss/all/
+      - 38_north: https://www.38north.org/feed/
+      - nk_news: https://www.nknews.org/feed/
+      - csis_korea: https://beyondparallel.csis.org/feed/
+      - yonhap: https://en.yna.co.kr/RSS/news.xml
+      - lawfare: https://www.lawfaremedia.org/feeds/articles
+      - propublica: https://www.propublica.org/feeds/propublica/main
+      - politico: https://rss.politico.com/politics-news.xml
+      - bellingcat: https://www.bellingcat.com/feed/
+      - crisis_group: https://www.crisisgroup.org/rss.xml
+      - rusi: https://www.rusi.org/rss/latest-commentary.xml
+      - chatham_house: https://www.chathamhouse.org/path/whatsnew.xml
+      - ecfr: https://ecfr.eu/feed/
+      - aspi_strategist: https://www.aspistrategist.org.au/feed/
+      - lowy_interpreter: https://www.lowyinstitute.org/the-interpreter/rss.xml
+      - arms_control_association: https://www.armscontrol.org/rss.xml
+      - stimson: https://www.stimson.org/feed/
+      - small_wars_journal: https://smallwarsjournal.com/feed/
+      - breaking_defense: https://breakingdefense.com/feed/
+      - defense_news: https://www.defensenews.com/arc/outboundfeeds/rss/?outputType=xml
+      - usni_news: https://news.usni.org/feed
+      - long_war_journal: https://www.longwarjournal.org/feed
+      - military_times: https://www.militarytimes.com/arc/outboundfeeds/rss/?outputType=xml
+      - task_and_purpose: https://taskandpurpose.com/feed/
+      - foreign_policy: https://foreignpolicy.com/feed/
+      - the_diplomat: https://thediplomat.com/feed/
+      - bbc_world: https://feeds.bbci.co.uk/news/world/rss.xml
+      - guardian_world: https://www.theguardian.com/world/rss
+      - npr_world: https://feeds.npr.org/1004/rss.xml
+      - dw: https://rss.dw.com/rdf/rss-en-world
+      - france24: https://www.france24.com/en/rss
+      - rferl: https://www.rferl.org/api/
+      - meduza: https://meduza.io/rss/en/all
+      - kyiv_independent: https://kyivindependent.com/news-archive/rss/
+      - daily_nk: https://www.dailynk.com/english/feed/
+      - npr_politics: https://feeds.npr.org/1014/rss.xml
+      - roll_call: https://rollcall.com/feed/
+      - scotusblog: https://www.scotusblog.com/feed/
+      - courthouse_news: https://www.courthousenews.com/feed/
+      - occrp: https://www.occrp.org/en/feed
+      - icij: https://www.icij.org/feed/
+      - the_intercept: https://theintercept.com/feed/?lang=en
+      - us_doj: https://www.justice.gov/news/rss?type=press_release
+      - us_state_department: https://www.state.gov/rss-feed/press-releases/feed/
+      - us_defense_department: https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=1&Site=945&max=10
+      - gao: https://www.gao.gov/rss/reports.xml
+      - cisa: https://www.cisa.gov/cybersecurity-advisories/all.xml
+      - un_news: https://news.un.org/feed/subscribe/en/news/all/rss.xml
+      - krebs_on_security: https://krebsonsecurity.com/feed/
+      - the_record: https://therecord.media/feed/
+      - cyberscoop: https://cyberscoop.com/feed/
+      - citizen_lab: https://citizenlab.ca/feed/
+      - dfrlab: https://dfrlab.org/feed/
+      - euvsdisinfo: https://euvsdisinfo.eu/feed/
+      - opb: https://www.opb.org/arc/outboundfeeds/rss/?outputType=xml
+      - oregon_capital_chronicle: https://oregoncapitalchronicle.com/feed/
+      - stateline: https://www.stateline.org/feed/
+2027-01-01T20:43:46Z [WARNING] spec1_core.signal.harvester: Failed to parse feed us_state_department: <unknown>:9:86: not well-formed (invalid token) (skipping)
+      [WARN] Feed error — lawfare: no items returned: the feed works but lists no items right now
+      [WARN] Feed error — us_state_department: no items returned: the site refused the request (HTTP 403)
+      Harvested 2125 signals from 62 feeds
+
+[2/7] Parsing 2125 signals...
+      Parsed 2125 signals
+
+[Psyop] Scoring signal batch for psyop patterns...
+      Psyop score=2 class=NOISE patterns=['NARRATIVE_CLUSTER'] evidence_chains=1
+
+[3/7] Scoring through 4 gates (credibility/volume/velocity/novelty)...
+      Opportunities: 83 | Blocked: 1131 | Already stored: 911
+      Priority breakdown:
+        ELEVATED: 17
+        STANDARD: 66
+
+[4/7] Generating investigations...
+[5/7] Verifying investigations...
+[6/7] Analyzing into intelligence records...
+[7/7] Writing to JSONL store: /home/runner/work/spec-1/spec-1/spec1_intelligence.jsonl
+
+2027-01-01T20:44:01Z [WARNING] cls_db.repository: intelligence_records: no column for signal_title — kept in JSONL only
+  [001] [STANDARD] score=0.700 class=INVESTIGATE    conf=0.38 tier=rule_based src=war_on_the_rocks
+  [002] [STANDARD] score=0.650 class=INVESTIGATE    conf=0.38 tier=rule_based src=war_on_the_rocks
+  [003] [STANDARD] score=0.720 class=INVESTIGATE    conf=0.38 tier=rule_based src=nk_news
+  [004] [STANDARD] score=0.660 class=INVESTIGATE    conf=0.38 tier=rule_based src=nk_news
+  [005] [STANDARD] score=0.660 class=INVESTIGATE    conf=0.38 tier=rule_based src=nk_news
+  [006] [STANDARD] score=0.720 class=INVESTIGATE    conf=0.42 tier=rule_based src=nk_news
+  [007] [ELEVATED] score=0.860 class=INVESTIGATE    conf=0.38 tier=rule_based src=propublica
+  [008] [ELEVATED] score=0.866 class=INVESTIGATE    conf=0.38 tier=rule_based src=usni_news
+  [009] [STANDARD] score=0.579 class=INVESTIGATE    conf=0.38 tier=rule_based src=foreign_policy
+  [010] [STANDARD] score=0.641 class=INVESTIGATE    conf=0.38 tier=rule_based src=bbc_world
+  [011] [STANDARD] score=0.641 class=INVESTIGATE    conf=0.38 tier=rule_based src=bbc_world
+  [012] [STANDARD] score=0.616 class=INVESTIGATE    conf=0.38 tier=rule_based src=bbc_world
+  [013] [STANDARD] score=0.591 class=INVESTIGATE    conf=0.38 tier=rule_based src=bbc_world
+  [014] [STANDARD] score=0.735 class=INVESTIGATE    conf=0.38 tier=rule_based src=guardian_world
+  [015] [STANDARD] score=0.610 class=INVESTIGATE    conf=0.38 tier=rule_based src=guardian_world
+  [016] [STANDARD] score=0.610 class=INVESTIGATE    conf=0.38 tier=rule_based src=guardian_world
+  [017] [STANDARD] score=0.610 class=INVESTIGATE    conf=0.38 tier=rule_based src=guardian_world
+  [018] [STANDARD] score=0.635 class=ESCALATE       conf=0.55 tier=rule_based src=guardian_world
+  [019] [STANDARD] score=0.610 class=INVESTIGATE    conf=0.42 tier=rule_based src=guardian_world
+  [020] [STANDARD] score=0.685 class=ESCALATE       conf=0.60 tier=rule_based src=guardian_world
+  [021] [STANDARD] score=0.610 class=INVESTIGATE    conf=0.38 tier=rule_based src=guardian_world
+  [022] [STANDARD] score=0.685 class=INVESTIGATE    conf=0.42 tier=rule_based src=guardian_world
+  [023] [STANDARD] score=0.685 class=INVESTIGATE    conf=0.38 tier=rule_based src=guardian_world
+  [024] [STANDARD] score=0.685 class=ESCALATE       conf=0.55 tier=rule_based src=guardian_world
+  [025] [STANDARD] score=0.735 class=INVESTIGATE    conf=0.42 tier=rule_based src=guardian_world
+  [026] [STANDARD] score=0.660 class=INVESTIGATE    conf=0.38 tier=rule_based src=guardian_world
+  [027] [STANDARD] score=0.735 class=INVESTIGATE    conf=0.38 tier=rule_based src=guardian_world
+  [028] [STANDARD] score=0.660 class=INVESTIGATE    conf=0.46 tier=rule_based src=guardian_world
+  [029] [STANDARD] score=0.660 class=INVESTIGATE    conf=0.42 tier=rule_based src=guardian_world
+  [030] [STANDARD] score=0.625 class=INVESTIGATE    conf=0.42 tier=rule_based src=npr_world
+  [031] [STANDARD] score=0.660 class=INVESTIGATE    conf=0.38 tier=rule_based src=npr_world
+  [032] [STANDARD] score=0.651 class=INVESTIGATE    conf=0.38 tier=rule_based src=dw
+  [033] [STANDARD] score=0.651 class=INVESTIGATE    conf=0.38 tier=rule_based src=dw
+  [034] [STANDARD] score=0.695 class=INVESTIGATE    conf=0.38 tier=rule_based src=france24
+  [035] [STANDARD] score=0.695 class=INVESTIGATE    conf=0.38 tier=rule_based src=france24
+  [036] [STANDARD] score=0.645 class=INVESTIGATE    conf=0.42 tier=rule_based src=france24
+  [037] [STANDARD] score=0.685 class=INVESTIGATE    conf=0.38 tier=rule_based src=france24
+  [038] [STANDARD] score=0.570 class=INVESTIGATE    conf=0.42 tier=rule_based src=france24
+  [039] [STANDARD] score=0.610 class=INVESTIGATE    conf=0.38 tier=rule_based src=france24
+  [040] [STANDARD] score=0.645 class=INVESTIGATE    conf=0.42 tier=rule_based src=france24
+  [041] [STANDARD] score=0.610 class=INVESTIGATE    conf=0.42 tier=rule_based src=france24
+  [042] [STANDARD] score=0.645 class=INVESTIGATE    conf=0.38 tier=rule_based src=france24
+  [043] [STANDARD] score=0.645 class=INVESTIGATE    conf=0.38 tier=rule_based src=france24
+  [044] [STANDARD] score=0.570 class=INVESTIGATE    conf=0.38 tier=rule_based src=france24
+  [045] [STANDARD] score=0.570 class=INVESTIGATE    conf=0.38 tier=rule_based src=rferl
+  [046] [STANDARD] score=0.570 class=INVESTIGATE    conf=0.38 tier=rule_based src=rferl
+  [047] [STANDARD] score=0.645 class=INVESTIGATE    conf=0.38 tier=rule_based src=rferl
+  [048] [ELEVATED] score=0.835 class=INVESTIGATE    conf=0.42 tier=rule_based src=meduza
+  [049] [ELEVATED] score=0.895 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [050] [ELEVATED] score=0.881 class=ESCALATE       conf=0.55 tier=rule_based src=meduza
+  [051] [ELEVATED] score=0.854 class=INVESTIGATE    conf=0.38 tier=rule_based src=meduza
+  [052] [STANDARD] score=0.689 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [053] [STANDARD] score=0.689 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [054] [STANDARD] score=0.614 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [055] [STANDARD] score=0.639 class=INVESTIGATE    conf=0.42 tier=rule_based src=kyiv_independent
+  [056] [STANDARD] score=0.639 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [057] [STANDARD] score=0.639 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [058] [STANDARD] score=0.564 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [059] [STANDARD] score=0.639 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [060] [STANDARD] score=0.564 class=INVESTIGATE    conf=0.38 tier=rule_based src=kyiv_independent
+  [061] [ELEVATED] score=0.830 class=INVESTIGATE    conf=0.38 tier=rule_based src=daily_nk
+  [062] [STANDARD] score=0.625 class=INVESTIGATE    conf=0.38 tier=rule_based src=npr_politics
+  [063] [STANDARD] score=0.585 class=INVESTIGATE    conf=0.42 tier=rule_based src=npr_politics
+  [064] [STANDARD] score=0.719 class=INVESTIGATE    conf=0.38 tier=rule_based src=roll_call
+  [065] [ELEVATED] score=0.869 class=INVESTIGATE    conf=0.38 tier=rule_based src=scotusblog
+  [066] [ELEVATED] score=0.794 class=INVESTIGATE    conf=0.38 tier=rule_based src=courthouse_news
+  [067] [STANDARD] score=0.719 class=INVESTIGATE    conf=0.38 tier=rule_based src=courthouse_news
+  [068] [ELEVATED] score=0.872 class=INVESTIGATE    conf=0.38 tier=rule_based src=courthouse_news
+  [069] [STANDARD] score=0.619 class=INVESTIGATE    conf=0.38 tier=rule_based src=courthouse_news
+  [070] [STANDARD] score=0.719 class=INVESTIGATE    conf=0.38 tier=rule_based src=courthouse_news
+  [071] [STANDARD] score=0.744 class=INVESTIGATE    conf=0.38 tier=rule_based src=courthouse_news
+  [072] [STANDARD] score=0.744 class=INVESTIGATE    conf=0.38 tier=rule_based src=courthouse_news
+  [073] [ELEVATED] score=0.898 class=ESCALATE       conf=0.55 tier=rule_based src=the_intercept
+  [074] [ELEVATED] score=0.770 class=INVESTIGATE    conf=0.42 tier=rule_based src=the_intercept
+  [075] [ELEVATED] score=0.875 class=ESCALATE       conf=0.60 tier=rule_based src=the_intercept
+  [076] [STANDARD] score=0.720 class=INVESTIGATE    conf=0.46 tier=rule_based src=the_intercept
+  [077] [ELEVATED] score=0.850 class=INVESTIGATE    conf=0.38 tier=rule_based src=opb
+  [078] [STANDARD] score=0.675 class=INVESTIGATE    conf=0.38 tier=rule_based src=opb
+  [079] [ELEVATED] score=0.860 class=INVESTIGATE    conf=0.38 tier=rule_based src=opb
+  [080] [ELEVATED] score=0.860 class=INVESTIGATE    conf=0.38 tier=rule_based src=opb
+  [081] [STANDARD] score=0.675 class=INVESTIGATE    conf=0.42 tier=rule_based src=opb
+  [082] [STANDARD] score=0.725 class=INVESTIGATE    conf=0.38 tier=rule_based src=opb
+  [083] [ELEVATED] score=0.794 class=INVESTIGATE    conf=0.38 tier=rule_based src=oregon_capital_chronicle
+
+[Triage-only] 83 record(s) stored, all rule_based ({'llm_verified': 0, 'rule_based': 83}). No brief, handoff, PDF or case research in this mode.
+
+============================================================
+  Cycle Complete (triage-only)
+  Records stored : 83
+  Errors         : 2
+============================================================
+
+
+Run Summary:
+  run_id: run-bd595a3a6daa
+  started_at: 2027-01-01T20:43:30.758962+00:00
+  signals_harvested: 2125
+  signals_parsed: 2125
+  opportunities_found: 83
+  opportunities_deferred: 0
+  investigations_generated: 83
+  outcomes_verified: 83
+  records_stored: 83
+  signals_skipped_seen: 911
+  signals_queued: 0
+  signals_waiting: 0
+  mirror_pending: 0
+  store_path: /home/runner/work/spec-1/spec-1/spec1_intelligence.jsonl
+  mode: triage_only
+  analysis_tiers: {'llm_verified': 0, 'rule_based': 83}
+  psyop_classification: NOISE
+  psyop_score: 2
+  psyop_patterns_fired: ['NARRATIVE_CLUSTER']
+  psyop_evidence_chains: NARRATIVE_CLUSTER (2,125 signals, 60 sources)
+  gate_decisions_logged: 1214
+  gate_log_path: /home/runner/work/spec-1/spec-1/spec1_intelligence_gate_decisions.jsonl
+  finished_at: 2027-01-01T20:44:02.069316+00:00
+  records_tier: rule_based
+  cases_updated: 0
+
+  Errors (2):
+    - harvest:lawfare:no items returned: the feed works but lists no items right now
+    - harvest:us_state_department:no items returned: the site refused the request (HTTP 403)
+INFO 0 migration(s) applied
+✓ Backfill complete  table=intelligence_records  inserted=0  skipped=3783  errors=0  db_count=3783
+✓ IN SYNC  table=intelligence_records  jsonl=3783  db=3783  delta=0
+quiver fetch failed: QUIVER_API_KEY not set
+capitol_trades fetch failed: 429 Client Error: Too Many Requests for url: https://www.capitoltrades.com/trades
+[congress] failed: 0 fetched, 0 new, 0 updated, 0 already known
+    error: quiver: QUIVER_API_KEY not set
+    error: capitol_trades: 429 Client Error: Too Many Requests for url: https://www.capitoltrades.com/trades
+    error: house_clerk: HTTPError: 404 Client Error: Not Found for url: https://disclosures-clerk.house.gov/public_disc/financial-pdfs/2027FD.zip
+
+Next: spec1 lanes status
+[history] ok: 467 fetched from history_feeds+topic_search, 8 new, 2 updated, 448 already known
+
+Next: spec1 lanes status
+[bills] ok: 100 fetched from govinfo, 100 new, 0 updated, 0 already known
+
+Next: spec1 lanes status
+[legislature] ok: 51 fetched from olis, 0 new, 0 updated, 51 already known
+
+Next: spec1 lanes status
+[courts] ok: 100 fetched from courtlistener, 8 new, 0 updated, 92 already known
+
+Next: spec1 lanes status
+[foreign_agents] ok: 3 fetched from doj_fara, 0 new, 0 updated, 3 already known
+
+Next: spec1 lanes status
+[lobbying] ok: 90 fetched from lda, 0 new, 0 updated, 90 already known
+
+Next: spec1 lanes status
+[threats] ok: 1883 fetched from cisa_kev, 0 new, 0 updated, 150 already known
+    skipped 1733: added over 90 days ago
+
+Next: spec1 lanes status
+[quant] ok: 18 fetched from yahoo_chart, 0 new, 18 updated, 0 already known
+
+Next: spec1 lanes status
+[psyop] ok: 2 fetched from cycle_psyop_scorer, 1 new, 0 updated, 1 already known
+    skipped 93: older than 36 hours
+
+Next: spec1 lanes status
